@@ -36,8 +36,8 @@ Os dois trabalham ao mesmo tempo sem esperar um pelo outro. O que liga as duas p
 - [x] FusionService: Remote `Fuse` (valida, cobra a taxa, devolve metade se for inválida)
 - [x] DiscoveryService: registro global com `UpdateAsync` + anúncio via MessagingService (falta testar entre 2 servidores no jogo publicado)
 - [x] Descoberta do servidor (anúncio menor) e título de descobridor no perfil
-- [ ] Remote `EquipHero` e multiplicador dos heróis equipados no ganho
-- [ ] Rebirth (zera moedas e poderes, mantém heróis e descobertas)
+- [x] Remote `EquipHero` e multiplicador dos heróis equipados no ganho
+- [x] Rebirth (zera moedas e poderes, mantém heróis e descobertas)
 
 ### loky
 - [ ] FusionUI: tela do Fusionador (escolher 2 ou 3 itens e pedir a fusão)
@@ -112,5 +112,7 @@ Enquanto o servidor de uma tarefa não estiver pronto, o loky pode testar a tela
 3. Testar no Studio com `rojo serve` ligado.
 4. Fazer commit, enviar o branch e abrir um pull request. O outro testa e aprova.
 5. Marcar a tarefa como feita neste arquivo, no mesmo pull request.
+
+**Trocar de branch sem travar o Rojo:** o Rojo 7.7.0 trava quando o `git checkout` apaga uma pasta que ele está vigiando. Sempre nesta ordem: Ctrl+C no terminal do `rojo serve` → `git checkout <branch>` → `rojo serve` de novo → Connect no Studio.
 
 **Combinado da dupla:** uma conversa rápida (pode ser no Discord) no início de cada semana para ver o que cada um vai pegar e o que travou.
