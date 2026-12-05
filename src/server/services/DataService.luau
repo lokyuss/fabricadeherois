@@ -88,8 +88,15 @@ local function countHeroes(): { total: number, byRarity: { [string]: number } }
 	return { total = total, byRarity = byRarity }
 end
 
+-- Outros serviços podem acrescentar campos ao DataChanged sem o DataService depender deles.
+local viewExtenders: { (data: ProfileData, view: { [string]: any }) -> () } = {}
+
+function DataService.ExtendClientView(extender: (data: ProfileData, view: { [string]: any }) -> ())
+	table.insert(viewExtenders, extender)
+end
+
 local function clientView(data: ProfileData)
-	return {
+	local view: { [string]: any } = {
 		energy = data.energy,
 		gems = data.gems,
 		fragments = data.fragments,
@@ -106,6 +113,10 @@ local function clientView(data: ProfileData)
 		boostEndsAt = data.boostEndsAt,
 		hints = hintsFor(data),
 	}
+	for _, extender in viewExtenders do
+		extender(data, view)
+	end
+	return view
 end
 
 function DataService.IsLoaded(player: Player): boolean
@@ -203,6 +214,9 @@ end
 local function onPlayerRemoving(player: Player)
 	local profile = profiles[player]
 	if profile ~= nil then
+		if profile:IsActive() then
+			profile.Data.lastSeen = os.time() -- para o ganho offline
+		end
 		profile:EndSession() -- salva e libera o perfil
 	end
 	profiles[player] = nil

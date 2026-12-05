@@ -25,6 +25,9 @@ Remotes.Names = {
 	Leaderboards = "Leaderboards", -- servidor -> clientes: mural dos descobridores e rankings
 	UseGems = "UseGems", -- cliente -> servidor: gastar Gemas na loja ("Dica" ou "Boost")
 	ChooseSide = "ChooseSide", -- cliente -> servidor: escolher ou trocar de lado ("Heroi" ou "Vilao")
+	ClaimDaily = "ClaimDaily", -- cliente -> servidor: resgatar a recompensa diária (sem dados)
+	ClaimQuest = "ClaimQuest", -- cliente -> servidor: resgatar missão concluída (index: number)
+	Rewards = "Rewards", -- servidor -> cliente: recompensa recebida (offline, diária ou missão)
 	ShopResult = "ShopResult", -- servidor -> cliente: resultado de compra com Gemas ou Robux
 }
 

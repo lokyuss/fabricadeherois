@@ -13,6 +13,7 @@ local ORDER = {
 	"ProgressionService",
 	"InvasionService",
 	"MonetizationService",
+	"RetentionService",
 }
 
 local services = {}

@@ -30,6 +30,7 @@ local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local DataService = require(script.Parent.DataService)
 local EconomyService = require(script.Parent.EconomyService)
 local RateLimiter = require(script.Parent.Parent.util.RateLimiter)
+local RetentionService = require(script.Parent.RetentionService)
 
 local InvasionService = {}
 
@@ -116,6 +117,7 @@ local function onAttack(player: Player)
 	damage = math.min(damage, health)
 	health -= damage
 	damageBy[player] = (damageBy[player] or 0) + damage
+	RetentionService.AddProgress(player, "boss", 1)
 	pushHealth(health <= 0)
 end
 

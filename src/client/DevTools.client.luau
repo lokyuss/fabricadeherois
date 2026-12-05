@@ -11,6 +11,7 @@
 --           5 Fusão Segura, 6 Caçador de Vilões
 --   H = Dica com Gemas   J = Boost com Gemas
 --   C = escolher o lado Herói   L = escolher o lado Vilão (precisa de 1 rebirth; trocar custa Gemas)
+--   Q = resgatar a diária   7/8/9 = resgatar a missão 1/2/3   0 = fingir 1 h offline e um dia a mais
 --   M = simular compra de Gemas (pacote P)   Y = simular Dica com Robux   P = simular Pacote de Energia
 -- Mostra na janela Saída cada DataChanged, resultado de fusão e anúncio.
 
@@ -72,6 +73,18 @@ local togglePass = ReplicatedStorage:WaitForChild("DevTogglePass", 10) :: Remote
 local grantProduct = ReplicatedStorage:WaitForChild("DevGrantProduct", 10) :: RemoteEvent?
 local useGems = Remotes.Get(Remotes.Names.UseGems)
 local chooseSide = Remotes.Get(Remotes.Names.ChooseSide)
+local claimDaily = Remotes.Get(Remotes.Names.ClaimDaily)
+local claimQuest = Remotes.Get(Remotes.Names.ClaimQuest)
+local skipDay = ReplicatedStorage:WaitForChild("DevSkipDay", 10) :: RemoteEvent?
+local QUEST_KEYS = { [Enum.KeyCode.Seven] = 1, [Enum.KeyCode.Eight] = 2, [Enum.KeyCode.Nine] = 3 }
+
+Remotes.Get(Remotes.Names.Rewards).OnClientEvent:Connect(function(reward)
+	local parts = {}
+	for key, value in reward do
+		table.insert(parts, `{key}={value}`)
+	end
+	print(`[DevTools] Recompensa: {table.concat(parts, " ")}`)
+end)
 
 local PASS_KEYS = {
 	[Enum.KeyCode.One] = "EnergiaX2",
@@ -134,6 +147,16 @@ Remotes.Get(Remotes.Names.DataChanged).OnClientEvent:Connect(function(data)
 		`[DevTools] Lado: {data.side or "-"} | Passes: {table.concat(data.passes or {}, ", ")} | Boost: {boostLeft}s`
 			.. ` | Dicas: {table.concat(hints, "; ")}`
 	)
+	if data.daily and data.quests then
+		local quests = {}
+		for i, q in data.quests do
+			table.insert(quests, `{i}. {q.text} {q.progress}/{q.goal}{if q.claimed then " (resgatada)" else ""}`)
+		end
+		print(
+			`[DevTools] Diária: sequência {data.daily.streak}, resgatou hoje: {data.daily.claimedToday}, próxima: dia {data.daily.nextDay}`
+				.. ` | Missões: {table.concat(quests, "; ")}`
+		)
+	end
 end)
 
 UserInputService.InputBegan:Connect(function(input, typing)
@@ -173,6 +196,12 @@ UserInputService.InputBegan:Connect(function(input, typing)
 		useGems:FireServer("Dica")
 	elseif key == Enum.KeyCode.J then
 		useGems:FireServer("Boost")
+	elseif key == Enum.KeyCode.Q then
+		claimDaily:FireServer()
+	elseif QUEST_KEYS[key] then
+		claimQuest:FireServer(QUEST_KEYS[key])
+	elseif key == Enum.KeyCode.Zero and skipDay then
+		skipDay:FireServer()
 	elseif key == Enum.KeyCode.C then
 		chooseSide:FireServer("Heroi")
 	elseif key == Enum.KeyCode.L then
@@ -180,4 +209,4 @@ UserInputService.InputBegan:Connect(function(input, typing)
 	end
 end)
 
-print("[DevTools] Atalhos: T treinar | B Fogo | V Gelo | F fundir | G fusão inválida | E/U equipar Vapor | K +10.000 | R rebirth | Z abrir zona | N Terra | X atacar chefão | 1-6 passes | H dica (Gemas) | J boost (Gemas) | C/L lado Herói/Vilão | M Gemas | Y dica (Robux) | P Energia")
+print("[DevTools] Atalhos: T treinar | B Fogo | V Gelo | F fundir | G fusão inválida | E/U equipar Vapor | K +10.000 | R rebirth | Z abrir zona | N Terra | X atacar chefão | 1-6 passes | H dica (Gemas) | J boost (Gemas) | C/L lado Herói/Vilão | Q diária | 7/8/9 missões | 0 pular dia | M Gemas | Y dica (Robux) | P Energia")

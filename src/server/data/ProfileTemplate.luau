@@ -21,6 +21,9 @@ export type ProfileData = {
 	boostEndsAt: number, -- os.time() em que acaba o Boost 2x (0 = sem boost)
 	hints: { string }, -- heróis revelados por Dica de fusão
 	purchaseIds: { string }, -- últimas compras de Robux já entregues (evita entregar duas vezes)
+	lastSeen: number, -- os.time() da última vez online (ganho offline); 0 = nunca
+	daily: { lastDay: number, streak: number }, -- recompensa diária: dia do último resgate e sequência
+	quests: { day: number, list: { { id: string, progress: number, claimed: boolean } } }, -- missões do dia
 	stats: {
 		totalEnergy: number, -- Energia ganha desde o começo (para rankings)
 		fusions: number,
@@ -43,6 +46,9 @@ local ProfileTemplate: ProfileData = {
 	boostEndsAt = 0,
 	hints = {},
 	purchaseIds = {},
+	lastSeen = 0,
+	daily = { lastDay = 0, streak = 0 },
+	quests = { day = 0, list = {} },
 	stats = {
 		totalEnergy = 0,
 		fusions = 0,

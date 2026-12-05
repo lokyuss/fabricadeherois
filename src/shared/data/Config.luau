@@ -170,4 +170,40 @@ Config.HintFallbackGems = 150
 
 Config.PurchaseIdCacheSize = 50 -- quantas compras de Robux o perfil guarda para não entregar duas vezes
 
+-- Retenção (RetentionService)
+-- Dia do jogo = dia no horário de Brasília (vira à meia-noite).
+function Config.GameDay(now: number): number
+	return math.floor((now - 3 * 3600) / 86400)
+end
+
+-- Ganho offline: Energia por segundo fora do jogo (x multiplicador do jogador), até um limite.
+Config.OfflineEnergyPerSecond = 0.25
+Config.OfflineMaxHours = 8
+Config.OfflineMinMinutes = 5 -- menos que isso fora do jogo não conta
+
+-- Recompensa diária: 7 dias em sequência, depois recomeça. Perder um dia volta para o dia 1.
+-- gems = Gemas; energyFraction = fração do custo do próximo rebirth; boostMinutes = Boost 2x.
+Config.DailyRewards = {
+	{ gems = 10 },
+	{ energyFraction = 0.1 },
+	{ gems = 20 },
+	{ energyFraction = 0.2 },
+	{ gems = 30 },
+	{ boostMinutes = 15 },
+	{ gems = 75 },
+}
+
+-- Missões do dia: Config.QuestsPerDay sorteadas desta lista (iguais o dia todo para o jogador).
+-- kind: train (cliques de treino), buy (poderes comprados), fuse (fusões que deram certo),
+-- newHero (heróis novos para o jogador), boss (ataques que acertaram o chefão).
+Config.QuestsPerDay = 3
+Config.QuestPool = {
+	{ id = "Treinar200", kind = "train", goal = 200, gems = 10, text = "Treine 200 vezes" },
+	{ id = "Treinar500", kind = "train", goal = 500, gems = 20, text = "Treine 500 vezes" },
+	{ id = "Comprar5", kind = "buy", goal = 5, gems = 10, text = "Compre 5 poderes" },
+	{ id = "Fundir3", kind = "fuse", goal = 3, gems = 15, text = "Faça 3 fusões" },
+	{ id = "HeroiNovo", kind = "newHero", goal = 1, gems = 25, text = "Crie um herói que você ainda não tinha" },
+	{ id = "Chefao20", kind = "boss", goal = 20, gems = 20, text = "Acerte o chefão 20 vezes" },
+}
+
 return Config

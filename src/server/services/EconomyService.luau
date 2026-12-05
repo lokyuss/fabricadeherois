@@ -22,6 +22,7 @@ local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local Fusions = require(ServerStorage.ServerData.Fusions)
 local DataService = require(script.Parent.DataService)
 local RateLimiter = require(script.Parent.Parent.util.RateLimiter)
+local RetentionService = require(script.Parent.RetentionService)
 
 local EconomyService = {}
 
@@ -136,6 +137,7 @@ local function onTrain(player: Player)
 		return
 	end
 	EconomyService.AddEnergy(player, Config.BaseEnergyPerTrain * EconomyService.GetMultiplier(player))
+	RetentionService.AddProgress(player, "train", 1)
 end
 
 local function onBuyPower(player: Player, powerId: unknown)
@@ -159,6 +161,7 @@ local function onBuyPower(player: Player, powerId: unknown)
 	DataService.Update(player, function(d)
 		d.powers[power.id] = (d.powers[power.id] or 0) + 1
 	end)
+	RetentionService.AddProgress(player, "buy", 1)
 end
 
 function EconomyService.Init() end
