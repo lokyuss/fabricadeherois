@@ -1,18 +1,139 @@
 --!strict
 -- Salva e carrega o perfil de cada jogador.
--- Fase 1. Use ProfileStore (ou similar) para evitar perda e duplicação de dados.
+-- Usa o ProfileStore (src/server/packages), que trava a sessão para o perfil não
+-- ser aberto em dois servidores ao mesmo tempo e salva sozinho de tempos em tempos.
 --
--- Perfil: Energia, Gemas, Fragmentos, poderes, heróis, heróis equipados,
--- rebirths, lado (Herói/Vilão), descobertas e títulos.
+-- Como os outros serviços usam:
+--   DataService.Get(player)            -> dados do perfil (só leitura) ou nil
+--   DataService.Update(player, fn)     -> altera os dados dentro de fn e avisa o cliente
+--   DataService.PlayerLoaded:Connect(function(player) ... end)
+--
+-- No Studio sem "Acesso às APIs" ligado, o ProfileStore usa um banco de teste
+-- (os dados somem ao fechar o teste). Com o acesso ligado, salva de verdade.
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local ProfileStore = require(script.Parent.Parent.packages.ProfileStore) :: any
+local ProfileTemplate = require(script.Parent.Parent.data.ProfileTemplate)
+local Remotes = require(ReplicatedStorage.Shared.Remotes)
+
+type ProfileData = ProfileTemplate.ProfileData
+
+-- Mudar este nome começa um banco de dados novo (todo mundo volta do zero).
+local STORE_NAME = "PlayerData_v1"
 
 local DataService = {}
 
+local store: any = nil
+local profiles: { [Player]: any } = {}
+local dataChanged: RemoteEvent
+local loadedEvent = Instance.new("BindableEvent")
+
+-- Dispara quando o perfil de um jogador termina de carregar: (player)
+DataService.PlayerLoaded = loadedEvent.Event
+
+-- O que o cliente recebe pelo Remote DataChanged (contrato em docs/PLANO-DA-DUPLA.md).
+local function clientView(data: ProfileData)
+	return {
+		energy = data.energy,
+		gems = data.gems,
+		fragments = data.fragments,
+		powers = data.powers,
+		heroes = data.heroes,
+		equipped = data.equipped,
+		rebirths = data.rebirths,
+		discoveries = data.discoveries,
+	}
+end
+
+function DataService.IsLoaded(player: Player): boolean
+	local profile = profiles[player]
+	return profile ~= nil and profile:IsActive()
+end
+
+-- Dados do jogador, ou nil se ainda não carregou. Para alterar, use Update.
+function DataService.Get(player: Player): ProfileData?
+	local profile = profiles[player]
+	if profile == nil or not profile:IsActive() then
+		return nil
+	end
+	return profile.Data
+end
+
+-- Manda os dados atuais para o cliente do jogador.
+function DataService.Push(player: Player)
+	local data = DataService.Get(player)
+	if data then
+		dataChanged:FireClient(player, clientView(data))
+	end
+end
+
+-- Altera os dados do jogador e avisa o cliente. Retorna false se o perfil não estiver carregado.
+function DataService.Update(player: Player, change: (data: ProfileData) -> ()): boolean
+	local data = DataService.Get(player)
+	if data == nil then
+		return false
+	end
+	change(data)
+	DataService.Push(player)
+	return true
+end
+
+local function onPlayerAdded(player: Player)
+	local profile = store:StartSessionAsync(`Player_{player.UserId}`, {
+		-- Para de tentar carregar se o jogador sair antes de terminar.
+		Cancel = function()
+			return player.Parent ~= Players
+		end,
+	})
+
+	if profile == nil then
+		-- Outro servidor não liberou o perfil a tempo, ou o Roblox está com problema.
+		player:Kick("Não foi possível carregar seus dados. Tente entrar de novo em alguns segundos.")
+		return
+	end
+
+	profile:AddUserId(player.UserId) -- exigência de privacidade (GDPR)
+	profile:Reconcile() -- completa o perfil com campos novos do modelo
+
+	profile.OnSessionEnd:Connect(function()
+		profiles[player] = nil
+		player:Kick("Seus dados foram abertos em outro servidor. Entre de novo.")
+	end)
+
+	if player.Parent ~= Players then
+		-- O jogador saiu enquanto carregava.
+		profile:EndSession()
+		return
+	end
+
+	profiles[player] = profile
+	print(`[DataService] Perfil de {player.Name} carregado (Energia: {profile.Data.energy})`)
+	DataService.Push(player)
+	loadedEvent:Fire(player)
+end
+
+local function onPlayerRemoving(player: Player)
+	local profile = profiles[player]
+	if profile ~= nil then
+		profile:EndSession() -- salva e libera o perfil
+	end
+	profiles[player] = nil
+end
+
 function DataService.Init()
-	-- TODO: preparar o ProfileStore
+	store = ProfileStore.New(STORE_NAME, ProfileTemplate)
+	dataChanged = Remotes.Get(Remotes.Names.DataChanged)
 end
 
 function DataService.Start()
-	-- TODO: carregar o perfil em PlayerAdded e salvar em PlayerRemoving / BindToClose
+	Players.PlayerRemoving:Connect(onPlayerRemoving)
+	Players.PlayerAdded:Connect(onPlayerAdded)
+	-- Jogadores que entraram antes deste script rodar.
+	for _, player in Players:GetPlayers() do
+		task.spawn(onPlayerAdded, player)
+	end
 end
 
 return DataService
