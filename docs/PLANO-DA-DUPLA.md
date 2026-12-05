@@ -12,7 +12,7 @@ Os dois trabalham ao mesmo tempo sem esperar um pelo outro. O que liga as duas p
 **Objetivo:** o jogador entra, clica para treinar, a Energia sobe, compra Fogo e Gelo, sai e volta sem perder nada.
 
 ### Davyd
-- [ ] DataService: carregar e salvar o perfil (ProfileStore), com perfil inicial zerado
+- [x] DataService: carregar e salvar o perfil (ProfileStore), com perfil inicial zerado
 - [ ] EconomyService: Remote `Train` dá Energia (com limite de cliques por segundo)
 - [ ] EconomyService: Remote `BuyPower` confere preço e zona e entrega o poder
 - [ ] Enviar `DataChanged` sempre que o perfil mudar
@@ -89,6 +89,17 @@ Os nomes ficam em `src/shared/Remotes.luau`. Os dados que cada um leva estão ab
 | `DataChanged` | servidor → cliente | perfil visível: `{ energy, gems, fragments, powers, heroes, equipped, rebirths, discoveries }` |
 | `Discovery` | servidor → todos | `{ kind: "global" \| "server", heroId, heroName, rarity, playerName }` |
 | `InvasionState` | servidor → todos | `{ state: "warning" \| "started" \| "ended", endsAt: number? }` |
+
+## Nomes no mapa
+
+O código procura estas peças pelo nome exato. Quem montar o mapa usa estes nomes. Quem quiser mudar algum avisa o outro antes.
+
+| Caminho no Studio | O que é |
+| --- | --- |
+| `Workspace > Zona1` (Folder) | Pasta da zona 1 |
+| `Workspace > Zona1 > TrainPoint` (Part ancorada) | Ponto de treino |
+| `Workspace > Zona1 > ShopPoint` (Part ancorada) | Ponto da loja, abre a tela quando o jogador chega perto |
+| SpawnLocation | Onde o jogador nasce (qualquer lugar da zona 1) |
 
 Enquanto o servidor de uma tarefa não estiver pronto, o loky pode testar a tela disparando dados falsos no próprio cliente, no formato acima.
 
