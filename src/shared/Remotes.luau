@@ -14,6 +14,7 @@ Remotes.Names = {
 	Train = "Train", -- cliente -> servidor: jogador clicou para treinar
 	BuyPower = "BuyPower", -- cliente -> servidor: comprar um poder base (id do poder)
 	Fuse = "Fuse", -- cliente -> servidor: fundir uma lista de ids de poderes/heróis
+	FuseResult = "FuseResult", -- servidor -> cliente: resultado da fusão (herói criado ou "nada aconteceu")
 	EquipHero = "EquipHero", -- cliente -> servidor: equipar ou desequipar um herói
 	DataChanged = "DataChanged", -- servidor -> cliente: os dados do jogador mudaram
 	Discovery = "Discovery", -- servidor -> todos: anúncio de descoberta (global ou do servidor)

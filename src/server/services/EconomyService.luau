@@ -101,7 +101,15 @@ local function isNearTrainPoint(player: Player): boolean
 		return false
 	end
 	for _, point in points do
-		if (root.Position - point.Position).Magnitude <= Config.TrainRange then
+		-- Distância até a superfície da peça (não até o centro), para peças grandes funcionarem.
+		local localPos = point.CFrame:PointToObjectSpace(root.Position)
+		local half = point.Size / 2
+		local closest = Vector3.new(
+			math.clamp(localPos.X, -half.X, half.X),
+			math.clamp(localPos.Y, -half.Y, half.Y),
+			math.clamp(localPos.Z, -half.Z, half.Z)
+		)
+		if (localPos - closest).Magnitude <= Config.TrainRange then
 			return true
 		end
 	end
