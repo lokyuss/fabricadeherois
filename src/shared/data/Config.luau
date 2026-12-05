@@ -55,4 +55,7 @@ Config.InvasionWarning = 60 -- segundos de aviso antes do chefão aparecer
 -- Mural dos Descobridores
 Config.WallSize = 20 -- últimos descobridores mostrados no lobby
 
+-- Descobertas
+Config.FirstDiscoveryGems = 50 -- Gemas para quem descobre um herói antes de todo mundo
+
 return Config
