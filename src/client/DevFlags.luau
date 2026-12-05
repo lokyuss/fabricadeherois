@@ -7,7 +7,7 @@ local DevFlags = {}
 
 -- true: o cliente usa o FakeServer (servidor de mentira, só para testar as telas).
 -- Quando o EconomyService do Davyd estiver pronto, mude para false.
-DevFlags.UseFakeServer = true
+DevFlags.UseFakeServer = false
 
 -- Segurança: fora do Studio o servidor falso nunca liga, mesmo que alguém esqueça a chave em true.
 DevFlags.FakeServerActive = DevFlags.UseFakeServer and RunService:IsStudio()

@@ -5,8 +5,10 @@
 
 local Players = game:GetService("Players")
 local SoundService = game:GetService("SoundService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 
+local Config = require(ReplicatedStorage.Shared.data.Config)
 local PlayerState = require(script.Parent.Parent.PlayerState)
 local ServerApi = require(script.Parent.Parent.ServerApi)
 local Format = require(script.Parent.Parent.Format)
@@ -97,19 +99,24 @@ local function bindTrainPoint(instance: Instance)
 	local part = instance :: BasePart
 
 	-- Usa o ClickDetector do mapa; se não tiver, cria um só neste cliente.
-	local detector = part:FindFirstChildOfClass("ClickDetector")
-	if detector == nil then
-		local newDetector = Instance.new("ClickDetector")
-		newDetector.Parent = part
-		detector = newDetector
+	local detector: ClickDetector
+	local existing = part:FindFirstChildOfClass("ClickDetector")
+	if existing then
+		detector = existing
+	else
+		detector = Instance.new("ClickDetector")
+		detector.Parent = part
 	end
+	-- Mesma distância que o servidor aceita: de mais longe o clique não aparece,
+	-- em vez de mostrar o efeito e não dar Energia.
+	detector.MaxActivationDistance = Config.TrainRange
 
 	if clickConnection then
 		clickConnection:Disconnect()
 	end
 	trainPoint = part
 	emitter = createEmitter(part)
-	clickConnection = (detector :: ClickDetector).MouseClick:Connect(onClick)
+	clickConnection = detector.MouseClick:Connect(onClick)
 end
 
 local function onDataChanged(new: PlayerState.PlayerData, old: PlayerState.PlayerData?)
