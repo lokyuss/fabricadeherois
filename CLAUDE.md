@@ -12,7 +12,8 @@ Simulador de farm em que o jogador funde poderes para criar heróis. A primeira 
 
 ## Estrutura (Rojo)
 
-- `src/server` → ServerScriptService. Serviços em `services/`, iniciados por `Main.server.luau`.
+- `src/server` → ServerScriptService. Serviços em `services/`, iniciados por `Main.server.luau`. Bibliotecas de terceiros em `packages/` (ProfileStore; não editar). Modelo do perfil do jogador em `data/ProfileTemplate.luau`.
+- Dados do jogador: sempre pelo `DataService` (`Get`, `Update`, `PlayerLoaded`). Nenhum outro serviço acessa DataStore de perfil diretamente.
 - `src/serverdata` → ServerStorage. `Fusions.luau` (receitas) fica aqui e NUNCA vai para o cliente.
 - `src/shared` → ReplicatedStorage. `data/Powers.luau`, `data/Config.luau`, `Remotes.luau`.
 - `src/client` → StarterPlayerScripts. Controllers de interface em `controllers/`.
