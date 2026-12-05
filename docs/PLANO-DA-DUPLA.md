@@ -38,6 +38,8 @@ Os dois trabalham ao mesmo tempo sem esperar um pelo outro. O que liga as duas p
 - [x] Descoberta do servidor (anúncio menor) e título de descobridor no perfil
 - [x] Remote `EquipHero` e multiplicador dos heróis equipados no ganho
 - [x] Rebirth (zera moedas e poderes, mantém heróis e descobertas)
+- [x] Abrir zonas pelo portão (Remote `UnlockZone`) e treino só em zona aberta
+- [x] `maxZone` e `heroInfo` no `DataChanged` (nomes dos heróis não somem ao sair e voltar)
 
 ### loky
 - [ ] FusionUI: tela do Fusionador (escolher 2 ou 3 itens e pedir a fusão)
