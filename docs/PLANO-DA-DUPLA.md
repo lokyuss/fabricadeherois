@@ -34,8 +34,8 @@ Os dois trabalham ao mesmo tempo sem esperar um pelo outro. O que liga as duas p
 ### Davyd
 - [x] Completar `Fusions.luau` com os 30 heróis da versão 1
 - [x] FusionService: Remote `Fuse` (valida, cobra a taxa, devolve metade se for inválida)
-- [ ] DiscoveryService: registro global com `UpdateAsync` + anúncio via MessagingService
-- [ ] Descoberta do servidor (anúncio menor) e título de descobridor no perfil
+- [x] DiscoveryService: registro global com `UpdateAsync` + anúncio via MessagingService (falta testar entre 2 servidores no jogo publicado)
+- [x] Descoberta do servidor (anúncio menor) e título de descobridor no perfil
 - [ ] Remote `EquipHero` e multiplicador dos heróis equipados no ganho
 - [ ] Rebirth (zera moedas e poderes, mantém heróis e descobertas)
 
