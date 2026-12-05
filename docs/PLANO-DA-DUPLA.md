@@ -32,8 +32,8 @@ Os dois trabalham ao mesmo tempo sem esperar um pelo outro. O que liga as duas p
 **Objetivo:** fundir poderes, ganhar heróis e ver o anúncio dourado quando alguém descobre primeiro.
 
 ### Davyd
-- [ ] Completar `Fusions.luau` com os 30 heróis da versão 1
-- [ ] FusionService: Remote `Fuse` (valida, cobra a taxa, devolve metade se for inválida)
+- [x] Completar `Fusions.luau` com os 30 heróis da versão 1
+- [x] FusionService: Remote `Fuse` (valida, cobra a taxa, devolve metade se for inválida)
 - [ ] DiscoveryService: registro global com `UpdateAsync` + anúncio via MessagingService
 - [ ] Descoberta do servidor (anúncio menor) e título de descobridor no perfil
 - [ ] Remote `EquipHero` e multiplicador dos heróis equipados no ganho
