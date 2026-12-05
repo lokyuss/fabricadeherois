@@ -10,7 +10,7 @@
 --   1 a 6 = liga/desliga passe: 1 Energia 2x, 2 Auto-treino, 3 Espaço extra, 4 VIP,
 --           5 Fusão Segura, 6 Caçador de Vilões
 --   H = Dica com Gemas   J = Boost com Gemas
---   M = simular compra de Gemas (pacote P)   Y = simular Dica com Robux   I = simular Pacote de Energia
+--   M = simular compra de Gemas (pacote P)   Y = simular Dica com Robux   P = simular Pacote de Energia
 -- Mostra na janela Saída cada DataChanged, resultado de fusão e anúncio.
 
 local RunService = game:GetService("RunService")
@@ -82,7 +82,7 @@ local PASS_KEYS = {
 local PRODUCT_KEYS = {
 	[Enum.KeyCode.M] = "GemasP",
 	[Enum.KeyCode.Y] = "Dica",
-	[Enum.KeyCode.I] = "Energia",
+	[Enum.KeyCode.P] = "Energia",
 }
 
 Remotes.Get(Remotes.Names.ShopResult).OnClientEvent:Connect(function(result)
@@ -174,4 +174,4 @@ UserInputService.InputBegan:Connect(function(input, typing)
 	end
 end)
 
-print("[DevTools] Atalhos: T treinar | B Fogo | V Gelo | F fundir | G fusão inválida | E/U equipar Vapor | K +10.000 | R rebirth | Z abrir zona | N Terra | X atacar chefão | 1-6 passes | H dica (Gemas) | J boost (Gemas) | M Gemas | Y dica (Robux) | I Energia")
+print("[DevTools] Atalhos: T treinar | B Fogo | V Gelo | F fundir | G fusão inválida | E/U equipar Vapor | K +10.000 | R rebirth | Z abrir zona | N Terra | X atacar chefão | 1-6 passes | H dica (Gemas) | J boost (Gemas) | M Gemas | Y dica (Robux) | P Energia")
