@@ -19,6 +19,10 @@ local train = Remotes.Get(Remotes.Names.Train)
 local buyPower = Remotes.Get(Remotes.Names.BuyPower)
 local fuse = Remotes.Get(Remotes.Names.Fuse)
 
+Remotes.Get(Remotes.Names.Discovery).OnClientEvent:Connect(function(info)
+	print(`[DevTools] ANÚNCIO ({info.kind}): {info.playerName} criou {info.heroName} ({info.rarity})`)
+end)
+
 Remotes.Get(Remotes.Names.FuseResult).OnClientEvent:Connect(function(result)
 	if result.success then
 		print(`[DevTools] Fusão: {result.heroName} ({result.rarity}) | nova: {result.isNew} | taxa: {result.fee}`)
