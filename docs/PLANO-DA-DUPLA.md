@@ -54,7 +54,7 @@ Os dois trabalham ao mesmo tempo sem esperar um pelo outro. O que liga as duas p
 ## Fase 3: Lançamento (semanas 5 e 6)
 
 ### Davyd
-- [ ] InvasionService: chefão a cada 15 min, vida pelo número de jogadores, recompensa pelo dano
+- [x] InvasionService: chefão a cada 15 min, vida pelo número de jogadores, recompensa pelo dano
 - [ ] Rankings (OrderedDataStore) e dados do Mural dos Descobridores
 - [ ] MonetizationService: game passes e produtos de desenvolvedor
 
