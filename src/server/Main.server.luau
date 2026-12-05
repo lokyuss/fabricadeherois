@@ -8,6 +8,7 @@ local ORDER = {
 	"DataService",
 	"EconomyService",
 	"FusionService",
+	"LeaderboardService",
 	"DiscoveryService",
 	"ProgressionService",
 	"InvasionService",

@@ -89,6 +89,8 @@ Config.InvasionEscapePenalty = 0.5 -- se o chefão fugir, a recompensa é multip
 
 -- Mural dos Descobridores
 Config.WallSize = 20 -- últimos descobridores mostrados no lobby
+Config.LeaderboardSize = 10 -- quantos aparecem em cada ranking
+Config.LeaderboardRefresh = 60 -- segundos entre atualizações dos rankings
 
 -- Descobertas
 Config.FirstDiscoveryGems = 50 -- Gemas para quem descobre um herói antes de todo mundo

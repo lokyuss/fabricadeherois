@@ -23,6 +23,7 @@ local Config = require(ReplicatedStorage.Shared.data.Config)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local DataService = require(script.Parent.DataService)
 local FusionService = require(script.Parent.FusionService)
+local LeaderboardService = require(script.Parent.LeaderboardService)
 
 export type Discoverer = { userId: number, name: string, time: number }
 
@@ -133,6 +134,7 @@ local function onHeroCreated(player: Player, hero: any, _isNewForPlayer: boolean
 				data.gems += Config.FirstDiscoveryGems
 			end)
 			print(`[DiscoveryService] {player.Name} é o PRIMEIRO do mundo a criar {hero.name}!`)
+			LeaderboardService.RecordFirstDiscovery(player, hero.name, hero.rarity)
 			announceGlobal({
 				kind = "global",
 				heroId = heroId,
@@ -184,6 +186,7 @@ function DiscoveryService.Start()
 							or { userId = 0, name = payload.playerName, time = os.time() }
 						madeInThisServer[payload.heroId] = true
 						announceToServer(payload)
+						LeaderboardService.RefreshSoon()
 					end
 				end)
 			end)

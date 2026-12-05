@@ -95,6 +95,7 @@ Os nomes ficam em `src/shared/Remotes.luau`. Os dados que cada um leva estão ab
 | `Discovery` | servidor → todos | `{ kind: "global" \| "server", heroId, heroName, rarity, playerName }` |
 | `InvasionState` | servidor → clientes | `{ state = "warning", startsAt }`, `{ state = "started", health, maxHealth, endsAt }`, `{ state = "health", health, maxHealth }` (até 4/s), `{ state = "ended", defeated, reward? }` com `reward = { energy, fragments, sombra, damage, top }` só para quem participou |
 | `AttackBoss` | cliente → servidor | nada. Vale só perto do chefão (`Config.BossAttackRange`) e durante a invasão |
+| `Leaderboards` | servidor → clientes | `{ mural = { { name, heroName, rarity, time } }, discoverers = { { name, value } }, energy = { { name, value } } }`. Mural: últimos 20 descobridores globais, mais recente primeiro; rankings: top 10. Chega ao entrar, a cada 60 s e a cada descoberta global |
 
 ## Nomes no mapa
 

@@ -26,6 +26,21 @@ local rebirth = Remotes.Get(Remotes.Names.Rebirth)
 local unlockZone = Remotes.Get(Remotes.Names.UnlockZone)
 local attackBoss = Remotes.Get(Remotes.Names.AttackBoss)
 
+Remotes.Get(Remotes.Names.Leaderboards).OnClientEvent:Connect(function(boards)
+	local mural = {}
+	for _, item in boards.mural do
+		table.insert(mural, `{item.name}: {item.heroName}`)
+	end
+	local function top(list)
+		local out = {}
+		for i, item in list do
+			table.insert(out, `{i}. {item.name} ({item.value})`)
+		end
+		return table.concat(out, ", ")
+	end
+	print(`[DevTools] Mural: {table.concat(mural, " | ")} || Descobertas: {top(boards.discoverers)} || Energia: {top(boards.energy)}`)
+end)
+
 local lastHealthPrint = 0
 Remotes.Get(Remotes.Names.InvasionState).OnClientEvent:Connect(function(info)
 	if info.state == "health" then

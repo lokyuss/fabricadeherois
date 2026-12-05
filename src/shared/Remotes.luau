@@ -22,6 +22,7 @@ Remotes.Names = {
 	Discovery = "Discovery", -- servidor -> todos: anúncio de descoberta (global ou do servidor)
 	InvasionState = "InvasionState", -- servidor -> todos: aviso, início, vida e fim da invasão
 	AttackBoss = "AttackBoss", -- cliente -> servidor: atacar o chefão (sem dados)
+	Leaderboards = "Leaderboards", -- servidor -> clientes: mural dos descobridores e rankings
 }
 
 local FOLDER_NAME = "Remotes"
