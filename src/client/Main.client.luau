@@ -5,6 +5,8 @@ local controllersFolder = script.Parent:WaitForChild("controllers")
 
 local ORDER = {
 	"HudController",
+	"TrainController",
+	"ShopController",
 	"FusionUI",
 	"NotebookUI",
 	"AnnounceUI",

@@ -19,11 +19,11 @@ Os dois trabalham ao mesmo tempo sem esperar um pelo outro. O que liga as duas p
 - [x] Testar: sair e entrar de novo mantém Energia e poderes
 
 ### loky
-- [ ] Ligar o Team Create e montar a zona 1 do mapa (spawn, ponto de treino, loja)
-- [ ] HudController: contador de Energia e Gemas, atualizado pelo `DataChanged`
-- [ ] Botão/ponto de treino que dispara `Train`, com número subindo e partícula
-- [ ] Tela da loja da zona 1 (Fogo, Gelo, Vento) que dispara `BuyPower`
-- [ ] Sons curtos de clique e de compra
+- [x] Ligar o Team Create e montar a zona 1 do mapa (spawn, ponto de treino, loja)
+- [x] HudController: contador de Energia e Gemas, atualizado pelo `DataChanged`
+- [x] Botão/ponto de treino que dispara `Train`, com número subindo e partícula
+- [x] Tela da loja da zona 1 (Fogo, Gelo, Vento) que dispara `BuyPower`
+- [x] Sons curtos de clique e de compra (provisórios)
 
 **Portão:** os dados salvam sem perda. Os dois testam juntos num servidor com 2 jogadores.
 
@@ -112,6 +112,8 @@ Enquanto o servidor de uma tarefa não estiver pronto, o loky pode testar a tela
 3. Testar no Studio com `rojo serve` ligado.
 4. Fazer commit, enviar o branch e abrir um pull request. O outro testa e aprova.
 5. Marcar a tarefa como feita neste arquivo, no mesmo pull request.
+
+**Team Create e Rojo:** o Team Create só aceita um Rojo conectado por vez. Para testar código de um branch, cada um usa uma cópia local (`rojo build -o teste-<nome>.rbxl`, ou Arquivo > Salvar como arquivo local). O lugar do Team Create fica para o mapa e para testar juntos o código do `main`.
 
 **Trocar de branch sem travar o Rojo:** o Rojo 7.7.0 trava quando o `git checkout` apaga uma pasta que ele está vigiando. Sempre nesta ordem: Ctrl+C no terminal do `rojo serve` → `git checkout <branch>` → `rojo serve` de novo → Connect no Studio.
 
