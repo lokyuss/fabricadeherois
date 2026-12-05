@@ -6,6 +6,10 @@ local Config = {}
 -- Farm
 Config.BaseEnergyPerTrain = 1 -- Energia por clique, antes dos multiplicadores
 Config.MaxRequestsPerSecond = 10 -- limite de pedidos por jogador (anti-trapaça)
+Config.TrainRange = 25 -- distância máxima (studs) do TrainPoint para o treino valer
+
+-- Heróis equipados somam bônus: ganho = 1 + soma de (multiplicador da raridade - 1).
+-- Ex.: um Comum (1,5) e um Raro (3) equipados -> 1 + 0,5 + 2 = 3,5x.
 
 -- Multiplicador de cada raridade enquanto o herói está equipado
 Config.RarityMultiplier = {

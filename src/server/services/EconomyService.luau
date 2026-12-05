@@ -1,16 +1,151 @@
 --!strict
--- Energia, Gemas e compras. Fase 1.
--- Treino (clique), compra de poderes base, cálculo dos multiplicadores
--- (heróis equipados, rebirth, game passes).
+-- Energia, Gemas e compras.
+--
+-- Remotes (contrato em docs/PLANO-DA-DUPLA.md):
+--   Train    cliente -> servidor, sem dados: o jogador treinou (clique)
+--   BuyPower cliente -> servidor, powerId: string: comprar um poder base
+--
+-- Para os outros serviços:
+--   EconomyService.GetMultiplier(player) -> multiplicador total de ganho
+--   EconomyService.AddEnergy(player, amount)
+--   EconomyService.SpendEnergy(player, amount) -> true se tinha saldo e gastou
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local ServerStorage = game:GetService("ServerStorage")
+local Workspace = game:GetService("Workspace")
+
+local Config = require(ReplicatedStorage.Shared.data.Config)
+local Powers = require(ReplicatedStorage.Shared.data.Powers)
+local Remotes = require(ReplicatedStorage.Shared.Remotes)
+local Fusions = require(ServerStorage.ServerData.Fusions)
+local DataService = require(script.Parent.DataService)
+local RateLimiter = require(script.Parent.Parent.util.RateLimiter)
 
 local EconomyService = {}
 
-function EconomyService.Init()
-	-- TODO
+local limiter = RateLimiter.new(Config.MaxRequestsPerSecond)
+local warnedNoTrainPoint = false
+
+-- Multiplicador total: heróis equipados (somados) x rebirths.
+function EconomyService.GetMultiplier(player: Player): number
+	local data = DataService.Get(player)
+	if data == nil then
+		return 1
+	end
+
+	local heroBonus = 1
+	for _, heroId in data.equipped do
+		local hero = Fusions.HeroesById[heroId]
+		if hero then
+			heroBonus += (Config.RarityMultiplier :: any)[hero.rarity] - 1
+		end
+	end
+
+	local rebirthBonus = Config.RebirthMultiplier ^ data.rebirths
+
+	-- TODO (MonetizationService): game pass Energia x2.
+	return heroBonus * rebirthBonus
 end
 
+function EconomyService.AddEnergy(player: Player, amount: number)
+	if amount <= 0 then
+		return
+	end
+	DataService.Update(player, function(data)
+		data.energy += amount
+		data.stats.totalEnergy += amount
+	end)
+end
+
+function EconomyService.SpendEnergy(player: Player, amount: number): boolean
+	local data = DataService.Get(player)
+	if data == nil or amount < 0 or data.energy < amount then
+		return false
+	end
+	DataService.Update(player, function(d)
+		d.energy -= amount
+	end)
+	return true
+end
+
+-- Todos os TrainPoint do mapa (Workspace > ZonaN > TrainPoint).
+local function getTrainPoints(): { BasePart }
+	local points = {}
+	for _, child in Workspace:GetChildren() do
+		if child:IsA("Folder") and string.sub(child.Name, 1, 4) == "Zona" then
+			local point = child:FindFirstChild("TrainPoint")
+			if point and point:IsA("BasePart") then
+				table.insert(points, point)
+			end
+		end
+	end
+	return points
+end
+
+-- O jogador precisa estar perto de um TrainPoint. Enquanto o mapa não tiver
+-- nenhum TrainPoint, o treino vale em qualquer lugar (para testes).
+local function isNearTrainPoint(player: Player): boolean
+	local points = getTrainPoints()
+	if #points == 0 then
+		if not warnedNoTrainPoint then
+			warnedNoTrainPoint = true
+			warn("[EconomyService] Nenhum Workspace > Zona1 > TrainPoint no mapa: treino liberado em qualquer lugar")
+		end
+		return true
+	end
+
+	local character = player.Character
+	local root = character and character:FindFirstChild("HumanoidRootPart")
+	if root == nil or not root:IsA("BasePart") then
+		return false
+	end
+	for _, point in points do
+		if (root.Position - point.Position).Magnitude <= Config.TrainRange then
+			return true
+		end
+	end
+	return false
+end
+
+local function onTrain(player: Player)
+	if not limiter:Allow(player) then
+		return
+	end
+	if not DataService.IsLoaded(player) or not isNearTrainPoint(player) then
+		return
+	end
+	EconomyService.AddEnergy(player, Config.BaseEnergyPerTrain * EconomyService.GetMultiplier(player))
+end
+
+local function onBuyPower(player: Player, powerId: unknown)
+	if not limiter:Allow(player) then
+		return
+	end
+	if typeof(powerId) ~= "string" then
+		return
+	end
+	local power = Powers[powerId]
+	local data = DataService.Get(player)
+	if power == nil or data == nil then
+		return
+	end
+	if power.zone > data.maxZone then
+		return -- zona ainda não liberada
+	end
+	if not EconomyService.SpendEnergy(player, power.price) then
+		return -- Energia insuficiente
+	end
+	DataService.Update(player, function(d)
+		d.powers[power.id] = (d.powers[power.id] or 0) + 1
+	end)
+end
+
+function EconomyService.Init() end
+
 function EconomyService.Start()
-	-- TODO: ouvir Remotes Train e BuyPower, validando tudo no servidor
+	Remotes.Get(Remotes.Names.Train).OnServerEvent:Connect(onTrain)
+	Remotes.Get(Remotes.Names.BuyPower).OnServerEvent:Connect(onBuyPower)
 end
 
 return EconomyService

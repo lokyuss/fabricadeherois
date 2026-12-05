@@ -56,4 +56,11 @@ add({ "Fogo", "Raio", "Luz" }, { id = "Supernova", name = "Supernova", rarity = 
 
 Fusions.Recipes = recipes
 
+-- Heróis por id, para consultar raridade e nome sem saber a receita.
+local heroesById: { [string]: Hero } = {}
+for _, hero in recipes do
+	heroesById[hero.id] = hero
+end
+Fusions.HeroesById = heroesById
+
 return Fusions
