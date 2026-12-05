@@ -1,0 +1,18 @@
+# Arquivos do Roblox Studio (o mapa fica no Team Create, não no Git)
+*.rbxl
+*.rbxlx
+*.rbxl.lock
+*.rbxlx.lock
+*.rbxm
+*.rbxmx
+
+# Gerados pelo Rojo / editor
+sourcemap.json
+.vscode/*
+!.vscode/settings.json
+!.vscode/extensions.json
+
+# Sistema
+.DS_Store
+Thumbs.db
+desktop.ini

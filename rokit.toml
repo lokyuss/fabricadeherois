@@ -1,0 +1,4 @@
+# Ferramentas do projeto, com versão fixa para os dois PCs.
+# Depois de clonar o repositório, rode: rokit install
+[tools]
+rojo = "rojo-rbx/rojo@7.7.0"
