@@ -12,7 +12,7 @@ Os dois trabalham ao mesmo tempo sem esperar um pelo outro. O que liga as duas p
 **Objetivo:** o jogador entra, clica para treinar, a Energia sobe, compra Fogo e Gelo, sai e volta sem perder nada.
 
 ### Davyd
-- [ ] DataService: carregar e salvar o perfil (ProfileStore), com perfil inicial zerado
+- [x] DataService: carregar e salvar o perfil (ProfileStore), com perfil inicial zerado
 - [ ] EconomyService: Remote `Train` dá Energia (com limite de cliques por segundo)
 - [ ] EconomyService: Remote `BuyPower` confere preço e zona e entrega o poder
 - [ ] Enviar `DataChanged` sempre que o perfil mudar
