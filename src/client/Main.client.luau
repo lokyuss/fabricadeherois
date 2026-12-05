@@ -10,6 +10,7 @@ local ORDER = {
 	"FusionUI",
 	"NotebookUI",
 	"AnnounceUI",
+	"AmbientFx",
 }
 
 local controllers = {}
