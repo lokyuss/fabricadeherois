@@ -90,6 +90,17 @@ Os nomes ficam em `src/shared/Remotes.luau`. Os dados que cada um leva estão ab
 | `Discovery` | servidor → todos | `{ kind: "global" \| "server", heroId, heroName, rarity, playerName }` |
 | `InvasionState` | servidor → todos | `{ state: "warning" \| "started" \| "ended", endsAt: number? }` |
 
+## Nomes no mapa
+
+O código procura estas peças pelo nome exato. Quem montar o mapa usa estes nomes. Quem quiser mudar algum avisa o outro antes.
+
+| Caminho no Studio | O que é |
+| --- | --- |
+| `Workspace > Zona1` (Folder) | Pasta da zona 1 |
+| `Workspace > Zona1 > TrainPoint` (Part ancorada) | Ponto de treino |
+| `Workspace > Zona1 > ShopPoint` (Part ancorada) | Ponto da loja, abre a tela quando o jogador chega perto |
+| SpawnLocation | Onde o jogador nasce (qualquer lugar da zona 1) |
+
 Enquanto o servidor de uma tarefa não estiver pronto, o loky pode testar a tela disparando dados falsos no próprio cliente, no formato acima.
 
 ## Como trabalhar
