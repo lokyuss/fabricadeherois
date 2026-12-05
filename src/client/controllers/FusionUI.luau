@@ -244,16 +244,22 @@ local function onFuseClicked()
 	end)
 end
 
+-- Mostra o resultado que o servidor mandou pelo Remote FuseResult (contrato no plano da dupla).
 local function onFuseResult(result: any)
 	waitingId = 0
+	local feeText = if type(result.fee) == "number" then `Taxa: {Format.Number(result.fee)} Energia.` else ""
 	if result.success == true and type(result.heroId) == "string" then
 		local name = if type(result.heroName) == "string" then result.heroName else result.heroId
 		local rarity = if type(result.rarity) == "string" then result.rarity else nil
 		HeroInfo.Remember(result.heroId, name, rarity)
-		local extra = if result.isNew == true then " Nova descoberta!" else ""
-		setStatus(`✨ Você criou {name} ({Rarity.Name(rarity)})!{extra}`, Rarity.Color(rarity))
+		if result.isNew == true then
+			setStatus(`✨ Herói novo: {name} ({Rarity.Name(rarity)})! {feeText}`, Rarity.Color(rarity))
+		else
+			setStatus(`Você criou mais um {name} ({Rarity.Name(rarity)}), que já tinha. {feeText}`, Rarity.Color(rarity))
+		end
 		table.clear(selected)
 	elseif result.reason == "invalid" then
+		-- A taxa é cobrada mesmo assim; o servidor devolve parte dos ingredientes (refunded).
 		local back = {}
 		if type(result.refunded) == "table" then
 			for _, id in result.refunded do
@@ -263,11 +269,11 @@ local function onFuseResult(result: any)
 			end
 		end
 		local backText = if #back > 0 then ` Voltou: {table.concat(back, ", ")}.` else ""
-		setStatus(`Nada aconteceu... essa combinação não deu em nada.{backText}`, Color3.fromRGB(255, 180, 90))
+		setStatus(`Nada aconteceu... {feeText}{backText}`, Color3.fromRGB(255, 180, 90))
 		table.clear(selected)
 	elseif result.reason == "noEnergy" then
-		local feeText = if type(result.fee) == "number" then ` (taxa: {Format.Number(result.fee)})` else ""
-		setStatus(`Energia insuficiente{feeText}.`, Color3.fromRGB(255, 120, 120))
+		-- Nada foi gasto: a seleção fica para tentar de novo.
+		setStatus(`Energia insuficiente. {feeText}`, Color3.fromRGB(255, 120, 120))
 	else
 		setStatus("Você não tem esses itens.", Color3.fromRGB(255, 120, 120))
 		table.clear(selected)

@@ -16,8 +16,10 @@ local FusionFee = require(script.Parent.FusionFee)
 type Listener = (payload: any) -> ()
 type FakeHero = { id: string, name: string, rarity: string }
 
--- Só existe a loja da zona 1 por enquanto.
-local SHOP_ZONE = 1
+-- Perfil novo só tem a zona 1 liberada (maxZone do ProfileTemplate). O servidor vende até ela.
+local FAKE_MAX_ZONE = 1
+-- Fusões por segundo, igual ao RateLimiter do FusionService.
+local FUSES_PER_SECOND = 3
 -- Atraso de mentira, para as telas não contarem com resposta instantânea.
 local FAKE_LATENCY = 0.1
 
@@ -61,8 +63,6 @@ local data = {
 local dataListeners: { Listener } = {}
 local fuseResultListeners: { Listener } = {}
 local discoveryListeners: { Listener } = {}
-local windowStart = 0
-local requestsInWindow = 0
 
 local function deepCopy(value: any): any
 	if type(value) ~= "table" then
@@ -86,16 +86,23 @@ local function push()
 	fire(dataListeners, data)
 end
 
--- Limite de pedidos por segundo, como o servidor de verdade faz.
-local function allowRequest(): boolean
-	local now = os.clock()
-	if now - windowStart >= 1 then
-		windowStart = now
-		requestsInWindow = 0
+-- Limite de pedidos por segundo, como o RateLimiter do servidor.
+local function newLimiter(perSecond: number): () -> boolean
+	local windowStart = 0
+	local count = 0
+	return function()
+		local now = os.clock()
+		if now - windowStart >= 1 then
+			windowStart = now
+			count = 0
+		end
+		count += 1
+		return count <= perSecond
 	end
-	requestsInWindow += 1
-	return requestsInWindow <= Config.MaxRequestsPerSecond
 end
+
+local allowRequest = newLimiter(Config.MaxRequestsPerSecond)
+local allowFuse = newLimiter(FUSES_PER_SECOND)
 
 -- Usado pelo PlayerState no lugar do Remote DataChanged. Recebe os dados atuais logo em seguida.
 function FakeServer.Subscribe(listener: Listener)
@@ -131,7 +138,7 @@ function FakeServer.BuyPower(powerId: any)
 		return
 	end
 	local power = Powers[powerId]
-	if power == nil or power.zone ~= SHOP_ZONE then
+	if power == nil or power.zone > FAKE_MAX_ZONE then
 		return
 	end
 	task.delay(FAKE_LATENCY, function()
@@ -158,6 +165,11 @@ local function removeOne(id: string)
 		data.heroes[id] -= 1
 		if data.heroes[id] <= 0 then
 			data.heroes[id] = nil
+			-- Herói que acabou sai dos equipados, como no FusionService.
+			local index = table.find(data.equipped, id)
+			if index then
+				table.remove(data.equipped, index)
+			end
 		end
 	end
 end
@@ -257,7 +269,7 @@ local function fuse(ingredients: { string })
 end
 
 function FakeServer.Fuse(value: any)
-	if not allowRequest() then
+	if not allowFuse() then
 		return
 	end
 	-- Mesmo formato que o servidor aceita: lista com 2 ou 3 textos.
