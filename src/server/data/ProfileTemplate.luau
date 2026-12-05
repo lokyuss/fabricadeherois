@@ -13,6 +13,7 @@ export type ProfileData = {
 	heroes: { [string]: number }, -- id do herói -> quantidade
 	equipped: { string }, -- ids dos heróis equipados
 	rebirths: number,
+	maxZone: number, -- maior zona liberada (as lojas só vendem poderes até essa zona)
 	discoveries: { string }, -- heróis que o jogador descobriu (no servidor ou no mundo)
 	titles: { string }, -- títulos ganhos (ex.: primeiro descobridor de um herói)
 	side: string?, -- "Heroi" ou "Vilao", escolhido no primeiro rebirth
@@ -30,6 +31,7 @@ local ProfileTemplate: ProfileData = {
 	heroes = {},
 	equipped = {},
 	rebirths = 0,
+	maxZone = 1,
 	discoveries = {},
 	titles = {},
 	side = nil,
