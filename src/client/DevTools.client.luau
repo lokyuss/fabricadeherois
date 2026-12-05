@@ -1,9 +1,10 @@
 --!strict
 -- Atalhos de teste, só funcionam no Roblox Studio (nunca no jogo publicado).
---   T = treinar (Remote Train)
---   B = comprar Fogo (Remote BuyPower)
--- Mostra na janela Saída cada DataChanged que chega do servidor.
--- Pode apagar quando a HUD e a loja estiverem prontas.
+--   T = treinar             B = comprar Fogo        V = comprar Gelo
+--   F = fundir Fogo+Gelo    G = fundir Fogo+Fogo (combinação que não existe)
+--   E = equipar Vapor       U = desequipar Vapor
+--   K = ganhar 10.000 de Energia (DevTools do servidor)   R = rebirth
+-- Mostra na janela Saída cada DataChanged, resultado de fusão e anúncio.
 
 local RunService = game:GetService("RunService")
 if not RunService:IsStudio() then
@@ -18,6 +19,9 @@ local Remotes = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("R
 local train = Remotes.Get(Remotes.Names.Train)
 local buyPower = Remotes.Get(Remotes.Names.BuyPower)
 local fuse = Remotes.Get(Remotes.Names.Fuse)
+local equipHero = Remotes.Get(Remotes.Names.EquipHero)
+local rebirth = Remotes.Get(Remotes.Names.Rebirth)
+local giveEnergy = ReplicatedStorage:WaitForChild("DevGiveEnergy", 10) :: RemoteEvent?
 
 Remotes.Get(Remotes.Names.Discovery).OnClientEvent:Connect(function(info)
 	print(`[DevTools] ANÚNCIO ({info.kind}): {info.playerName} criou {info.heroName} ({info.rarity})`)
@@ -41,24 +45,37 @@ Remotes.Get(Remotes.Names.DataChanged).OnClientEvent:Connect(function(data)
 	for id, count in data.heroes do
 		table.insert(heroes, `{id} x{count}`)
 	end
-	print(`[DevTools] Energia: {data.energy} | Poderes: {table.concat(powers, ", ")} | Heróis: {table.concat(heroes, ", ")}`)
+	print(
+		`[DevTools] Energia: {data.energy} | Gemas: {data.gems} | Poderes: {table.concat(powers, ", ")}`
+			.. ` | Heróis: {table.concat(heroes, ", ")} | Equipados: {table.concat(data.equipped, ", ")}`
+			.. ` | Rebirths: {data.rebirths}`
+	)
 end)
 
 UserInputService.InputBegan:Connect(function(input, typing)
 	if typing then
 		return
 	end
-	if input.KeyCode == Enum.KeyCode.T then
+	local key = input.KeyCode
+	if key == Enum.KeyCode.T then
 		train:FireServer()
-	elseif input.KeyCode == Enum.KeyCode.B then
+	elseif key == Enum.KeyCode.B then
 		buyPower:FireServer("Fogo")
-	elseif input.KeyCode == Enum.KeyCode.V then
+	elseif key == Enum.KeyCode.V then
 		buyPower:FireServer("Gelo")
-	elseif input.KeyCode == Enum.KeyCode.F then
+	elseif key == Enum.KeyCode.F then
 		fuse:FireServer({ "Fogo", "Gelo" })
-	elseif input.KeyCode == Enum.KeyCode.G then
-		fuse:FireServer({ "Fogo", "Fogo" }) -- combinação que não existe
+	elseif key == Enum.KeyCode.G then
+		fuse:FireServer({ "Fogo", "Fogo" })
+	elseif key == Enum.KeyCode.E then
+		equipHero:FireServer("Vapor", true)
+	elseif key == Enum.KeyCode.U then
+		equipHero:FireServer("Vapor", false)
+	elseif key == Enum.KeyCode.K and giveEnergy then
+		giveEnergy:FireServer()
+	elseif key == Enum.KeyCode.R then
+		rebirth:FireServer()
 	end
 end)
 
-print("[DevTools] Atalhos de teste: T = treinar, B = comprar Fogo, V = comprar Gelo, F = fundir Fogo+Gelo, G = fundir Fogo+Fogo")
+print("[DevTools] Atalhos: T treinar | B Fogo | V Gelo | F fundir | G fusão inválida | E/U equipar Vapor | K +10.000 | R rebirth")

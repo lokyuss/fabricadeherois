@@ -16,6 +16,7 @@ Remotes.Names = {
 	Fuse = "Fuse", -- cliente -> servidor: fundir uma lista de ids de poderes/heróis
 	FuseResult = "FuseResult", -- servidor -> cliente: resultado da fusão (herói criado ou "nada aconteceu")
 	EquipHero = "EquipHero", -- cliente -> servidor: equipar ou desequipar um herói
+	Rebirth = "Rebirth", -- cliente -> servidor: fazer rebirth (sem dados)
 	DataChanged = "DataChanged", -- servidor -> cliente: os dados do jogador mudaram
 	Discovery = "Discovery", -- servidor -> todos: anúncio de descoberta (global ou do servidor)
 	InvasionState = "InvasionState", -- servidor -> todos: aviso, início e fim da invasão
