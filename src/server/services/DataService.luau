@@ -7,6 +7,7 @@
 --   DataService.Get(player)            -> dados do perfil (só leitura) ou nil
 --   DataService.Update(player, fn)     -> altera os dados dentro de fn e avisa o cliente
 --   DataService.PlayerLoaded:Connect(function(player) ... end)
+--   DataService.WaitForSave(player, check) -> true quando um salvamento confirmado passa no check
 --
 -- No Studio sem "Acesso às APIs" ligado, o ProfileStore usa um banco de teste
 -- (os dados somem ao fechar o teste). Com o acesso ligado, salva de verdade.
@@ -52,7 +53,24 @@ local function heroInfoFor(data: ProfileData): { [string]: { name: string, rarit
 	for _, heroId in data.discoveries do
 		add(heroId)
 	end
+	for _, heroId in data.hints do
+		add(heroId)
+	end
 	return info
+end
+
+-- Receitas reveladas por Dica de fusão: heroId -> { ingredients, condition? }.
+-- São as únicas receitas que o cliente recebe sem ter descoberto (o jogador pagou por elas).
+local function hintsFor(data: ProfileData): { [string]: { ingredients: { string }, condition: string? } }
+	local hints = {}
+	for _, heroId in data.hints do
+		local hero = Fusions.HeroesById[heroId]
+		local ingredients = Fusions.IngredientsFor(heroId)
+		if hero and ingredients then
+			hints[heroId] = { ingredients = ingredients, condition = hero.condition }
+		end
+	end
+	return hints
 end
 
 local function clientView(data: ProfileData)
@@ -67,6 +85,9 @@ local function clientView(data: ProfileData)
 		discoveries = data.discoveries,
 		maxZone = data.maxZone,
 		heroInfo = heroInfoFor(data),
+		passes = data.passes,
+		boostEndsAt = data.boostEndsAt,
+		hints = hintsFor(data),
 	}
 end
 
@@ -101,6 +122,31 @@ function DataService.Update(player: Player, change: (data: ProfileData) -> ()): 
 	change(data)
 	DataService.Push(player)
 	return true
+end
+
+-- Salva o perfil agora e espera até um salvamento confirmado passar no check
+-- (recebe os dados salvos). Usado pelas compras de Robux: só confirmamos a compra
+-- ao Roblox depois que a entrega está gravada. Retorna false se o perfil fechar antes.
+function DataService.WaitForSave(player: Player, check: (savedData: any) -> boolean): boolean
+	local profile = profiles[player]
+	if profile == nil or not profile:IsActive() then
+		return false
+	end
+	if check(profile.LastSavedData) then
+		return true
+	end
+	local done = false
+	local connection = profile.OnAfterSave:Connect(function(savedData)
+		if check(savedData) then
+			done = true
+		end
+	end)
+	profile:Save()
+	while not done and profile:IsActive() do
+		task.wait()
+	end
+	connection:Disconnect()
+	return done
 end
 
 local function onPlayerAdded(player: Player)

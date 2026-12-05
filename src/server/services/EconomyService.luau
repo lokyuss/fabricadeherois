@@ -9,6 +9,7 @@
 --   EconomyService.GetMultiplier(player) -> multiplicador total de ganho
 --   EconomyService.AddEnergy(player, amount)
 --   EconomyService.SpendEnergy(player, amount) -> true se tinha saldo e gastou
+--   EconomyService.IsNearTrainPoint(player) -> true se está perto de um ponto de treino aberto
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -27,7 +28,7 @@ local EconomyService = {}
 local limiter = RateLimiter.new(Config.MaxRequestsPerSecond)
 local warnedNoTrainPoint = false
 
--- Multiplicador total: heróis equipados (somados) x rebirths.
+-- Multiplicador total: heróis equipados (somados) x rebirths x game pass Energia 2x x Boost.
 function EconomyService.GetMultiplier(player: Player): number
 	local data = DataService.Get(player)
 	if data == nil then
@@ -44,8 +45,10 @@ function EconomyService.GetMultiplier(player: Player): number
 
 	local rebirthBonus = Config.RebirthMultiplier ^ data.rebirths
 
-	-- TODO (MonetizationService): game pass Energia x2.
-	return heroBonus * rebirthBonus
+	local passBonus = if table.find(data.passes, "EnergiaX2") then Config.EnergyPassMultiplier else 1
+	local boostBonus = if data.boostEndsAt > os.time() then Config.BoostMultiplier else 1
+
+	return heroBonus * rebirthBonus * passBonus * boostBonus
 end
 
 function EconomyService.AddEnergy(player: Player, amount: number)
@@ -86,7 +89,7 @@ end
 
 -- O jogador precisa estar perto de um TrainPoint. Enquanto o mapa não tiver
 -- nenhum TrainPoint, o treino vale em qualquer lugar (para testes).
-local function isNearTrainPoint(player: Player): boolean
+function EconomyService.IsNearTrainPoint(player: Player): boolean
 	local points = getTrainPoints()
 	if #points == 0 then
 		if not warnedNoTrainPoint then
@@ -127,7 +130,7 @@ local function onTrain(player: Player)
 	if not limiter:Allow(player) then
 		return
 	end
-	if not DataService.IsLoaded(player) or not isNearTrainPoint(player) then
+	if not DataService.IsLoaded(player) or not EconomyService.IsNearTrainPoint(player) then
 		return
 	end
 	EconomyService.AddEnergy(player, Config.BaseEnergyPerTrain * EconomyService.GetMultiplier(player))

@@ -135,8 +135,14 @@ local function giveRewards(defeated: boolean)
 			continue
 		end
 		local isTop = player == topPlayer
-		local energy = math.floor(math.max(damage * Config.InvasionEnergyPerDamage, Config.InvasionMinEnergy) * factor)
-		local fragments = math.floor((Config.InvasionFragments + (if isTop then 2 else 0)) * factor)
+		local playerData = DataService.Get(player)
+		-- Game pass Caçador de Vilões: Energia e Fragmentos da invasão multiplicados.
+		local hunter = if playerData and table.find(playerData.passes, "CacadorDeViloes")
+			then Config.VillainHunterMultiplier
+			else 1
+		local energy =
+			math.floor(math.max(damage * Config.InvasionEnergyPerDamage, Config.InvasionMinEnergy) * factor * hunter)
+		local fragments = math.floor((Config.InvasionFragments + (if isTop then 2 else 0)) * factor * hunter)
 		local sombra = defeated and (isTop or math.random() < Config.InvasionSombraChance)
 
 		EconomyService.AddEnergy(player, energy)

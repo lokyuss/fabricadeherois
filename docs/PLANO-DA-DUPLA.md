@@ -61,7 +61,7 @@ Os dois trabalham ao mesmo tempo sem esperar um pelo outro. O que liga as duas p
 ### loky
 - [ ] Chefão (modelo, animações, barra de vida, aviso de 60 s)
 - [ ] Mural dos Descobridores no lobby e tela de rankings
-- [ ] Loja de Robux (tela)
+- [ ] Loja de Robux (tela). Abre a compra com `MarketplaceService:PromptGamePassPurchase(player, Config.GamePasses.X)` / `PromptProductPurchase(player, Config.Products.X)`; id 0 = ainda não criado (esconder ou desativar o botão). Tag VIP: atributo `VIP` no Player
 - [ ] Polimento: sons, partículas, ícone, miniaturas e descrição na página do jogo
 
 ### Juntos
@@ -89,13 +89,15 @@ Os nomes ficam em `src/shared/Remotes.luau`. Os dados que cada um leva estão ab
 | `Fuse` | cliente → servidor | `ingredients: { string }` (2 ou 3 ids de poderes/heróis) |
 | `FuseResult` | servidor → cliente | deu certo: `{ success = true, heroId, heroName, rarity, isNew, fee }`; não deu: `{ success = false, reason = "invalid" \| "noEnergy" \| "missing", fee?, refunded? }` |
 | `EquipHero` | cliente → servidor | `heroId: string`, `equip: boolean` |
-| `Rebirth` | cliente → servidor | nada. Custo: `Config.RebirthCost(rebirths)`; espaços de herói: `Config.HeroSlots(rebirths)` (funções em `Config.luau`, a tela pode usar) |
+| `Rebirth` | cliente → servidor | nada. Custo: `Config.RebirthCost(rebirths)`; espaços de herói: `Config.HeroSlots(rebirths, temEspacoExtra)`, com `temEspacoExtra = table.find(passes, "EspacoExtra") ~= nil` (funções em `Config.luau`, a tela pode usar) |
 | `UnlockZone` | cliente → servidor | `zone: number` (sempre `maxZone + 1`). Custo: `Config.ZoneUnlockCost[zone]` |
-| `DataChanged` | servidor → cliente | perfil visível: `{ energy, gems, fragments, powers, heroes, equipped, rebirths, discoveries, maxZone, heroInfo }`. `maxZone` = maior zona aberta; `heroInfo` = `{ [heroId] = { name, rarity } }` só dos heróis que o jogador tem ou já descobriu |
+| `DataChanged` | servidor → cliente | perfil visível: `{ energy, gems, fragments, powers, heroes, equipped, rebirths, discoveries, maxZone, heroInfo }`. `maxZone` = maior zona aberta; `heroInfo` = `{ [heroId] = { name, rarity } }` só dos heróis que o jogador tem, já descobriu ou recebeu como dica. Também: `passes` (lista de game passes, ex.: `{ "EnergiaX2", "VIP" }`), `boostEndsAt` (`os.time()` em que o Boost 2x acaba; 0 ou passado = sem boost) e `hints` = `{ [heroId] = { ingredients = { ids }, condition? } }` (receitas reveladas por Dica) |
 | `Discovery` | servidor → todos | `{ kind: "global" \| "server", heroId, heroName, rarity, playerName }` |
 | `InvasionState` | servidor → clientes | `{ state = "warning", startsAt }`, `{ state = "started", health, maxHealth, endsAt }`, `{ state = "health", health, maxHealth }` (até 4/s), `{ state = "ended", defeated, reward? }` com `reward = { energy, fragments, sombra, damage, top }` só para quem participou |
 | `AttackBoss` | cliente → servidor | nada. Vale só perto do chefão (`Config.BossAttackRange`) e durante a invasão |
 | `Leaderboards` | servidor → clientes | `{ mural = { { name, heroName, rarity, time } }, discoverers = { { name, value } }, energy = { { name, value } } }`. Mural: últimos 20 descobridores globais, mais recente primeiro; rankings: top 10. Chega ao entrar, a cada 60 s e a cada descoberta global |
+| `UseGems` | cliente → servidor | `item: "Dica" \| "Boost"`. Preço: `Config.HintGemCost` / `Config.BoostGemCost` |
+| `ShopResult` | servidor → cliente | `{ item, ok, reason?, heroId?, heroName?, amount? }`. `item` = chave do passe ou produto (`Config.GamePasses` / `Config.Products`), ou `"Dica"`/`"Boost"` da loja de Gemas. `reason`: `"noGems"`, `"noHint"` (nenhum herói para revelar; se foi com Robux, `ok = true` e `amount` = Gemas dadas no lugar). `amount`: Gemas, Energia ou segundos de Boost |
 
 ## Nomes no mapa
 

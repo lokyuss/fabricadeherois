@@ -6,6 +6,11 @@
 --   K = ganhar 10.000 de Energia (DevTools do servidor)   R = rebirth
 --   Z = abrir a próxima zona   N = comprar Terra (poder da zona 2)
 --   X = atacar o chefão (durante a invasão)
+--   Robux/Gemas (DevTools do servidor):
+--   1 a 6 = liga/desliga passe: 1 Energia 2x, 2 Auto-treino, 3 Espaço extra, 4 VIP,
+--           5 Fusão Segura, 6 Caçador de Vilões
+--   H = Dica com Gemas   J = Boost com Gemas
+--   M = simular compra de Gemas (pacote P)   Y = simular Dica com Robux   I = simular Pacote de Energia
 -- Mostra na janela Saída cada DataChanged, resultado de fusão e anúncio.
 
 local RunService = game:GetService("RunService")
@@ -62,6 +67,30 @@ Remotes.Get(Remotes.Names.InvasionState).OnClientEvent:Connect(function(info)
 end)
 local lastMaxZone = 1
 local giveEnergy = ReplicatedStorage:WaitForChild("DevGiveEnergy", 10) :: RemoteEvent?
+local togglePass = ReplicatedStorage:WaitForChild("DevTogglePass", 10) :: RemoteEvent?
+local grantProduct = ReplicatedStorage:WaitForChild("DevGrantProduct", 10) :: RemoteEvent?
+local useGems = Remotes.Get(Remotes.Names.UseGems)
+
+local PASS_KEYS = {
+	[Enum.KeyCode.One] = "EnergiaX2",
+	[Enum.KeyCode.Two] = "AutoTreino",
+	[Enum.KeyCode.Three] = "EspacoExtra",
+	[Enum.KeyCode.Four] = "VIP",
+	[Enum.KeyCode.Five] = "FusaoSegura",
+	[Enum.KeyCode.Six] = "CacadorDeViloes",
+}
+local PRODUCT_KEYS = {
+	[Enum.KeyCode.M] = "GemasP",
+	[Enum.KeyCode.Y] = "Dica",
+	[Enum.KeyCode.I] = "Energia",
+}
+
+Remotes.Get(Remotes.Names.ShopResult).OnClientEvent:Connect(function(result)
+	print(
+		`[DevTools] Loja: {result.item} | ok: {result.ok} | motivo: {result.reason or "-"}`
+			.. ` | herói: {result.heroName or "-"} | quantidade: {result.amount or "-"}`
+	)
+end)
 
 Remotes.Get(Remotes.Names.Discovery).OnClientEvent:Connect(function(info)
 	print(`[DevTools] ANÚNCIO ({info.kind}): {info.playerName} criou {info.heroName} ({info.rarity})`)
@@ -92,6 +121,16 @@ Remotes.Get(Remotes.Names.DataChanged).OnClientEvent:Connect(function(data)
 		`[DevTools] Energia: {data.energy} | Gemas: {data.gems} | Poderes: {table.concat(powers, ", ")}`
 			.. ` | Heróis: {table.concat(heroes, ", ")} | Equipados: {table.concat(data.equipped, ", ")}`
 			.. ` | Rebirths: {data.rebirths} | Zona máx: {data.maxZone}`
+	)
+	local hints = {}
+	for heroId, hint in data.hints or {} do
+		local cond = if hint.condition then ` ({hint.condition})` else ""
+		table.insert(hints, `{heroId} = {table.concat(hint.ingredients, " + ")}{cond}`)
+	end
+	local boostLeft = math.max(0, (data.boostEndsAt or 0) - os.time())
+	print(
+		`[DevTools] Passes: {table.concat(data.passes or {}, ", ")} | Boost: {boostLeft}s`
+			.. ` | Dicas: {table.concat(hints, "; ")}`
 	)
 end)
 
@@ -124,7 +163,15 @@ UserInputService.InputBegan:Connect(function(input, typing)
 		buyPower:FireServer("Terra")
 	elseif key == Enum.KeyCode.X then
 		attackBoss:FireServer()
+	elseif PASS_KEYS[key] and togglePass then
+		togglePass:FireServer(PASS_KEYS[key])
+	elseif PRODUCT_KEYS[key] and grantProduct then
+		grantProduct:FireServer(PRODUCT_KEYS[key])
+	elseif key == Enum.KeyCode.H then
+		useGems:FireServer("Dica")
+	elseif key == Enum.KeyCode.J then
+		useGems:FireServer("Boost")
 	end
 end)
 
-print("[DevTools] Atalhos: T treinar | B Fogo | V Gelo | F fundir | G fusão inválida | E/U equipar Vapor | K +10.000 | R rebirth | Z abrir zona | N Terra | X atacar chefão")
+print("[DevTools] Atalhos: T treinar | B Fogo | V Gelo | F fundir | G fusão inválida | E/U equipar Vapor | K +10.000 | R rebirth | Z abrir zona | N Terra | X atacar chefão | 1-6 passes | H dica (Gemas) | J boost (Gemas) | M Gemas | Y dica (Robux) | I Energia")

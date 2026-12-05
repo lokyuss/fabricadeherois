@@ -5,7 +5,7 @@
 -- 1. Tenta gravar o jogador como descobridor do herói no DataStore "Descobertas_v1",
 --    chave "heroi_<id>". O UpdateAsync só grava se a chave estiver vazia, então mesmo
 --    que duas pessoas fundam ao mesmo tempo em servidores diferentes, só uma ganha.
--- 2. Ganhou: título "Descobridor: <herói>", Config.FirstDiscoveryGems e anúncio dourado
+-- 2. Ganhou: título "Descobridor: <herói>", Config.FirstDiscoveryGems (+ bônus VIP) e anúncio dourado
 --    em TODOS os servidores (MessagingService), Remote Discovery com kind = "global".
 -- 3. Não ganhou, mas ninguém neste servidor tinha feito esse herói ainda:
 --    anúncio menor só neste servidor (kind = "server").
@@ -131,7 +131,7 @@ local function onHeroCreated(player: Player, hero: any, _isNewForPlayer: boolean
 		if won then
 			DataService.Update(player, function(data)
 				table.insert(data.titles, `Descobridor: {hero.name}`)
-				data.gems += Config.FirstDiscoveryGems
+				data.gems += Config.GemsWithVip(Config.FirstDiscoveryGems, table.find(data.passes, "VIP") ~= nil)
 			end)
 			print(`[DiscoveryService] {player.Name} é o PRIMEIRO do mundo a criar {hero.name}!`)
 			LeaderboardService.RecordFirstDiscovery(player, hero.name, hero.rarity)

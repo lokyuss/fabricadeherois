@@ -17,6 +17,10 @@ export type ProfileData = {
 	discoveries: { string }, -- heróis que o jogador descobriu (no servidor ou no mundo)
 	titles: { string }, -- títulos ganhos (ex.: primeiro descobridor de um herói)
 	side: string?, -- "Heroi" ou "Vilao", escolhido no primeiro rebirth
+	passes: { string }, -- game passes que o jogador tem (cópia: quem manda é o Roblox, conferido ao entrar)
+	boostEndsAt: number, -- os.time() em que acaba o Boost 2x (0 = sem boost)
+	hints: { string }, -- heróis revelados por Dica de fusão
+	purchaseIds: { string }, -- últimas compras de Robux já entregues (evita entregar duas vezes)
 	stats: {
 		totalEnergy: number, -- Energia ganha desde o começo (para rankings)
 		fusions: number,
@@ -35,6 +39,10 @@ local ProfileTemplate: ProfileData = {
 	discoveries = {},
 	titles = {},
 	side = nil,
+	passes = {},
+	boostEndsAt = 0,
+	hints = {},
+	purchaseIds = {},
 	stats = {
 		totalEnergy = 0,
 		fusions = 0,

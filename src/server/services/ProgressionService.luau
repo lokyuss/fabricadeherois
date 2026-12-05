@@ -8,7 +8,7 @@
 --
 -- Regras:
 -- - Equipar: precisa ter o herói, não pode estar equipado e precisa de espaço livre
---   (Config.HeroSlots(rebirths)). O bônus de ganho é calculado no EconomyService.
+--   (Config.HeroSlots(rebirths, tem o game pass EspacoExtra)). O bônus de ganho é calculado no EconomyService.
 -- - Rebirth: precisa de Config.RebirthCost(rebirths) de Energia. Zera Energia e poderes,
 --   mantém heróis, descobertas, títulos e zonas. Ganha ×Config.RebirthMultiplier
 --   permanente e +1 espaço de herói.
@@ -42,7 +42,7 @@ local function onEquipHero(player: Player, heroId: unknown, equip: unknown)
 		if owned <= 0 or index ~= nil then
 			return
 		end
-		if #data.equipped >= Config.HeroSlots(data.rebirths) then
+		if #data.equipped >= Config.HeroSlots(data.rebirths, table.find(data.passes, "EspacoExtra") ~= nil) then
 			return -- sem espaço
 		end
 		DataService.Update(player, function(d)

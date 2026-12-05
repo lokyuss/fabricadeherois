@@ -87,4 +87,15 @@ for _, hero in recipes do
 end
 Fusions.HeroesById = heroesById
 
+-- Ingredientes de cada herói (usado só pela Dica de fusão, que revela a receita).
+local ingredientsById: { [string]: { string } } = {}
+for key, hero in recipes do
+	ingredientsById[hero.id] = string.split(key, "+")
+end
+
+function Fusions.IngredientsFor(heroId: string): { string }?
+	local list = ingredientsById[heroId]
+	return if list then table.clone(list) else nil
+end
+
 return Fusions

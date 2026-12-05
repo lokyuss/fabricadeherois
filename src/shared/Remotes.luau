@@ -23,6 +23,8 @@ Remotes.Names = {
 	InvasionState = "InvasionState", -- servidor -> todos: aviso, início, vida e fim da invasão
 	AttackBoss = "AttackBoss", -- cliente -> servidor: atacar o chefão (sem dados)
 	Leaderboards = "Leaderboards", -- servidor -> clientes: mural dos descobridores e rankings
+	UseGems = "UseGems", -- cliente -> servidor: gastar Gemas na loja ("Dica" ou "Boost")
+	ShopResult = "ShopResult", -- servidor -> cliente: resultado de compra com Gemas ou Robux
 }
 
 local FOLDER_NAME = "Remotes"

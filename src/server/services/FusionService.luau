@@ -164,7 +164,11 @@ local function onFuse(player: Player, value: unknown)
 			local j = math.random(i)
 			shuffled[i], shuffled[j] = shuffled[j], shuffled[i]
 		end
-		local refundCount = math.floor(#ingredients * Config.FailedFusionRefund)
+		-- Game pass Fusão Segura: devolve todos os ingredientes (a taxa continua cobrada).
+		local refundFraction = if table.find(data.passes, "FusaoSegura")
+			then Config.SafeFusionRefund
+			else Config.FailedFusionRefund
+		local refundCount = math.floor(#ingredients * refundFraction)
 		for i = 1, refundCount do
 			table.insert(refunded, shuffled[i])
 		end
