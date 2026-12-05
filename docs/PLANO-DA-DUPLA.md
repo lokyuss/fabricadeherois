@@ -100,6 +100,16 @@ O código procura estas peças pelo nome exato. Quem montar o mapa usa estes nom
 | `Workspace > Zona1 > TrainPoint` (Part ancorada) | Ponto de treino |
 | `Workspace > Zona1 > ShopPoint` (Part ancorada) | Ponto da loja, abre a tela quando o jogador chega perto |
 | SpawnLocation | Onde o jogador nasce (qualquer lugar da zona 1) |
+| `Workspace > Zona2` (Folder) | Pasta da zona 2 |
+| `Workspace > Zona2 > ShopPoint` (Part ancorada) | Loja da zona 2 (vende os poderes com `zone = 2` no `Powers.luau`) |
+| `Workspace > Zona2 > Ponte` (Part ancorada) | Ponte que leva até a zona 2 |
+| `Workspace > Zona2 > Portao` (Part ancorada) | Portão na entrada da zona 2 |
+| `Workspace > Zona3` (Folder) | Pasta da zona 3 |
+| `Workspace > Zona3 > ShopPoint` (Part ancorada) | Loja da zona 3 (vende os poderes com `zone = 3` no `Powers.luau`) |
+| `Workspace > Zona3 > Ponte` (Part ancorada) | Ponte que leva até a zona 3 |
+| `Workspace > Zona3 > Portao` (Part ancorada) | Portão na entrada da zona 3 |
+
+A loja abre em qualquer `ShopPoint` dentro de uma pasta `Zona<N>`, com os poderes daquela zona. Zona nova segue o mesmo padrão de nomes.
 
 Enquanto o servidor de uma tarefa não estiver pronto, o loky pode testar a tela disparando dados falsos no próprio cliente, no formato acima.
 

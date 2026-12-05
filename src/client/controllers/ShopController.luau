@@ -1,7 +1,8 @@
 --!strict
--- Loja da zona 1 (Workspace > Zona1 > ShopPoint). Fase 1.
--- Abre quando o jogador chega perto, fecha ao sair de perto ou no botão X.
--- O cliente só pede a compra: o servidor confere preço, zona e Energia.
+-- Lojas de poderes (Workspace > Zona<N> > ShopPoint). Fase 1.
+-- Abre quando o jogador chega perto de qualquer ShopPoint e mostra só os poderes daquela
+-- zona (campo zone do Powers.luau). Fecha ao sair de perto ou no botão X.
+-- O cliente só pede a compra: o servidor confere preço, zona liberada e Energia.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -15,10 +16,12 @@ local Format = require(script.Parent.Parent.Format)
 -- Som provisório que já vem no Roblox. Para trocar, coloque aqui o id do som novo (rbxassetid://...).
 local BUY_SOUND_ID = "rbxasset://sounds/electronicpingshort.wav"
 
-local SHOP_ZONE = 1
 local OPEN_DISTANCE = 12 -- studs até o ShopPoint para a loja abrir
 local CHECK_INTERVAL = 0.2 -- segundos entre as checagens de distância
-local MAP_WAIT_SECONDS = 10
+local MAP_WAIT_SECONDS = 10 -- depois disso, avisa se não achou nenhum ShopPoint
+local ROW_HEIGHT = 56
+local ROW_GAP = 8
+local LIST_TOP = 54
 
 local BUTTON_ON = Color3.fromRGB(70, 190, 90)
 local BUTTON_OFF = Color3.fromRGB(110, 110, 110)
@@ -32,24 +35,28 @@ type Row = {
 local ShopController = {}
 
 local gui: ScreenGui
+local window: Frame
+local title: TextLabel
+local list: Frame
 local buySound: Sound
 local rows: { Row } = {}
-local dismissed = false -- fechou no X: só abre de novo depois de sair de perto
+local currentZone: number? = nil -- zona cujos poderes estão na tela
+local dismissedZone: number? = nil -- fechou no X: essa loja só abre de novo depois de sair de perto
 
-local function shopPowers(): { Powers.Power }
-	local list = {}
+local function zonePowers(zone: number): { Powers.Power }
+	local result = {}
 	for _, power in Powers do
-		if power.zone == SHOP_ZONE then
-			table.insert(list, power)
+		if power.zone == zone then
+			table.insert(result, power)
 		end
 	end
-	table.sort(list, function(a, b)
+	table.sort(result, function(a, b)
 		if a.price ~= b.price then
 			return a.price < b.price
 		end
 		return a.name < b.name
 	end)
-	return list
+	return result
 end
 
 local function refresh()
@@ -123,6 +130,28 @@ local function createRow(parent: Instance, power: Powers.Power, order: number): 
 	return { power = power, info = info, button = button }
 end
 
+-- Troca as linhas da tela para os poderes da zona.
+local function showZone(zone: number)
+	if currentZone == zone then
+		return
+	end
+	currentZone = zone
+	for _, row in rows do
+		local frame = row.info.Parent
+		if frame then
+			frame:Destroy()
+		end
+	end
+	table.clear(rows)
+	for order, power in zonePowers(zone) do
+		table.insert(rows, createRow(list, power, order))
+	end
+	title.Text = `Loja da Zona {zone}`
+	local listHeight = #rows * ROW_HEIGHT + math.max(#rows - 1, 0) * ROW_GAP
+	window.Size = UDim2.fromOffset(380, LIST_TOP + listHeight + 14)
+	refresh()
+end
+
 local function setOpen(open: boolean)
 	if gui.Enabled ~= open then
 		gui.Enabled = open
@@ -135,8 +164,7 @@ end
 -- Toca o som quando o servidor confirma a compra (o poder chegou).
 local function onDataChanged(new: PlayerState.PlayerData, old: PlayerState.PlayerData?)
 	if old then
-		for _, row in rows do
-			local id = row.power.id
+		for id in Powers do
 			if (new.powers[id] or 0) > (old.powers[id] or 0) then
 				buySound:Play()
 				break
@@ -148,14 +176,30 @@ local function onDataChanged(new: PlayerState.PlayerData, old: PlayerState.Playe
 	end
 end
 
-local function isNearShop(zone: Instance): boolean
-	local shopPoint = zone:FindFirstChild("ShopPoint")
+-- Número da zona do ShopPoint mais perto (dentro de OPEN_DISTANCE), ou nil.
+-- Procura em toda pasta "Zona<N>" do Workspace; com StreamingEnabled, peças que
+-- ainda não chegaram são só ignoradas até aparecerem.
+local function nearestShopZone(): (number?, boolean)
 	local character = Players.LocalPlayer.Character
 	local root = if character then character:FindFirstChild("HumanoidRootPart") else nil
-	if shopPoint == nil or not shopPoint:IsA("BasePart") or root == nil or not root:IsA("BasePart") then
-		return false
+	local foundAny = false
+	local bestZone: number? = nil
+	local bestDistance = OPEN_DISTANCE
+	for _, folder in workspace:GetChildren() do
+		local zone = tonumber(string.match(folder.Name, "^Zona(%d+)$"))
+		local shopPoint = if zone then folder:FindFirstChild("ShopPoint") else nil
+		if zone and shopPoint and shopPoint:IsA("BasePart") then
+			foundAny = true
+			if root and root:IsA("BasePart") then
+				local distance = ((shopPoint :: BasePart).Position - (root :: BasePart).Position).Magnitude
+				if distance <= bestDistance then
+					bestDistance = distance
+					bestZone = zone
+				end
+			end
+		end
 	end
-	return ((shopPoint :: BasePart).Position - (root :: BasePart).Position).Magnitude <= OPEN_DISTANCE
+	return bestZone, foundAny
 end
 
 function ShopController.Init()
@@ -171,7 +215,7 @@ function ShopController.Init()
 	gui.Enabled = false
 	gui.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
 
-	local window = Instance.new("Frame")
+	window = Instance.new("Frame")
 	window.Name = "Window"
 	window.AnchorPoint = Vector2.new(0.5, 0.5)
 	window.Position = UDim2.fromScale(0.5, 0.5)
@@ -183,7 +227,7 @@ function ShopController.Init()
 	windowCorner.CornerRadius = UDim.new(0, 12)
 	windowCorner.Parent = window
 
-	local title = Instance.new("TextLabel")
+	title = Instance.new("TextLabel")
 	title.Position = UDim2.fromOffset(16, 10)
 	title.Size = UDim2.new(1, -70, 0, 32)
 	title.BackgroundTransparency = 1
@@ -210,47 +254,42 @@ function ShopController.Init()
 	closeCorner.Parent = close
 
 	close.Activated:Connect(function()
-		dismissed = true
+		dismissedZone = currentZone
 		setOpen(false)
 	end)
 
-	local list = Instance.new("Frame")
+	list = Instance.new("Frame")
 	list.Name = "List"
-	list.Position = UDim2.fromOffset(12, 54)
-	list.Size = UDim2.new(1, -24, 1, -66)
+	list.Position = UDim2.fromOffset(12, LIST_TOP)
+	list.Size = UDim2.new(1, -24, 1, -LIST_TOP - 12)
 	list.BackgroundTransparency = 1
 	list.Parent = window
 
 	local layout = Instance.new("UIListLayout")
-	layout.Padding = UDim.new(0, 8)
+	layout.Padding = UDim.new(0, ROW_GAP)
 	layout.SortOrder = Enum.SortOrder.LayoutOrder
 	layout.Parent = list
-
-	for order, power in shopPowers() do
-		table.insert(rows, createRow(list, power, order))
-	end
 end
 
 function ShopController.Start()
 	PlayerState.Changed:Connect(onDataChanged)
 
-	local zone = workspace:WaitForChild("Zona1", MAP_WAIT_SECONDS)
-	if zone == nil then
-		warn("[ShopController] Workspace > Zona1 não encontrada. A loja fica desligada.")
-		return
-	end
-	if zone:WaitForChild("ShopPoint", MAP_WAIT_SECONDS) == nil then
-		-- Continua checando: com StreamingEnabled a peça pode aparecer mais tarde.
-		warn("[ShopController] Workspace > Zona1 > ShopPoint não encontrado (ainda).")
-	end
-
+	local startedAt = os.clock()
+	local warned = false
 	while true do
-		if isNearShop(zone) then
-			if not dismissed then
+		local zone, foundAny = nearestShopZone()
+		if not foundAny and not warned and os.clock() - startedAt > MAP_WAIT_SECONDS then
+			warned = true
+			warn("[ShopController] Nenhum Workspace > Zona<N> > ShopPoint encontrado (ainda). A loja não abre.")
+		end
+
+		if zone and #zonePowers(zone) > 0 then
+			if zone ~= dismissedZone then
+				showZone(zone)
 				setOpen(true)
 			end
 		else
-			dismissed = false
+			dismissedZone = nil
 			setOpen(false)
 		end
 		task.wait(CHECK_INTERVAL)
