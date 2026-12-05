@@ -5,12 +5,19 @@
 
 local InvasionService = {}
 
+local active = false
+
+-- true enquanto uma invasão está acontecendo (usado pelas fusões secretas).
+function InvasionService.IsActive(): boolean
+	return active
+end
+
 function InvasionService.Init()
 	-- TODO
 end
 
 function InvasionService.Start()
-	-- TODO
+	-- TODO: ligar/desligar `active` no ciclo da invasão
 end
 
 return InvasionService

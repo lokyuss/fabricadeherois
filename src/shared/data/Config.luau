@@ -6,7 +6,10 @@ local Config = {}
 -- Farm
 Config.BaseEnergyPerTrain = 1 -- Energia por clique, antes dos multiplicadores
 Config.MaxRequestsPerSecond = 10 -- limite de pedidos por jogador (anti-trapaça)
-Config.TrainRange = 25 -- distância máxima (studs) do TrainPoint para o treino valer
+-- Distância máxima (studs) da superfície do TrainPoint para o treino valer.
+-- O ClickDetector do TrainPoint deve usar MaxActivationDistance = Config.TrainRange,
+-- senão o jogador clica de longe, vê o efeito e não ganha nada.
+Config.TrainRange = 32
 
 -- Heróis equipados somam bônus: ganho = 1 + soma de (multiplicador da raridade - 1).
 -- Ex.: um Comum (1,5) e um Raro (3) equipados -> 1 + 0,5 + 2 = 3,5x.
@@ -20,7 +23,12 @@ Config.RarityMultiplier = {
 	Mitico = 40,
 }
 
--- Taxa de fusão em Energia, por raridade do resultado
+-- Taxa de fusão em Energia. Depende só dos ingredientes (não do resultado), para a
+-- taxa não denunciar se a combinação existe:
+--   poder base usado  -> metade do preço dele na loja (Config.PowerFeeFraction)
+--   herói usado       -> valor abaixo, pela raridade do herói
+-- A taxa é cobrada mesmo se a combinação não der em nada.
+Config.PowerFeeFraction = 0.5
 Config.FusionFee = {
 	Comum = 25,
 	Raro = 150,

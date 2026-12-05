@@ -85,6 +85,7 @@ Os nomes ficam em `src/shared/Remotes.luau`. Os dados que cada um leva estão ab
 | `Train` | cliente → servidor | nada |
 | `BuyPower` | cliente → servidor | `powerId: string` |
 | `Fuse` | cliente → servidor | `ingredients: { string }` (2 ou 3 ids de poderes/heróis) |
+| `FuseResult` | servidor → cliente | deu certo: `{ success = true, heroId, heroName, rarity, isNew, fee }`; não deu: `{ success = false, reason = "invalid" \| "noEnergy" \| "missing", fee?, refunded? }` |
 | `EquipHero` | cliente → servidor | `heroId: string`, `equip: boolean` |
 | `DataChanged` | servidor → cliente | perfil visível: `{ energy, gems, fragments, powers, heroes, equipped, rebirths, discoveries }` |
 | `Discovery` | servidor → todos | `{ kind: "global" \| "server", heroId, heroName, rarity, playerName }` |

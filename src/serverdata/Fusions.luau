@@ -3,7 +3,9 @@
 -- A chave é feita com os ingredientes em ordem alfabética, então a ordem em que o
 -- jogador coloca os poderes não importa. Use Fusions.KeyFor({ "Gelo", "Fogo" }).
 --
--- Lista parcial (os exemplos do plano). Completar até os 30 heróis da versão 1.
+-- Condições das fusões secretas:
+--   Madrugada = entre 0h e 5h59 no horário de Brasília
+--   Invasao   = durante uma invasão de vilão
 
 export type Rarity = "Comum" | "Raro" | "Epico" | "Lendario" | "Mitico"
 
@@ -30,29 +32,51 @@ local function add(ingredients: { string }, hero: Hero)
 	recipes[Fusions.KeyFor(ingredients)] = hero
 end
 
--- Comuns
+-- Versão 1: 30 heróis.
+-- Dos 28 pares de poderes base, 22 viram herói e 6 são falsas pistas (não dão nada):
+--   Fogo+Luz, Gelo+Metal, Vento+Metal, Terra+Luz, Terra+Sombra, Raio+Luz
+-- Os outros 8 heróis vêm de nível 2 (herói + poder ou herói + herói) ou de 3 ingredientes.
+-- Ids de heróis nunca podem ser iguais a ids de poderes (Powers.luau).
+
+-- Comuns (4)
 add({ "Fogo", "Gelo" }, { id = "Vapor", name = "Vapor", rarity = "Comum" })
 add({ "Fogo", "Vento" }, { id = "Incendio", name = "Incêndio", rarity = "Comum" })
 add({ "Gelo", "Vento" }, { id = "Nevasca", name = "Nevasca", rarity = "Comum" })
+add({ "Gelo", "Terra" }, { id = "Geleira", name = "Geleira", rarity = "Comum" })
 
--- Raros
+-- Raros (8)
 add({ "Fogo", "Terra" }, { id = "Magma", name = "Magma", rarity = "Raro" })
 add({ "Terra", "Vento" }, { id = "TempestadeDeAreia", name = "Tempestade de Areia", rarity = "Raro" })
 add({ "Raio", "Vento" }, { id = "FuracaoEletrico", name = "Furacão Elétrico", rarity = "Raro" })
+add({ "Fogo", "Raio" }, { id = "Plasma", name = "Plasma", rarity = "Raro" })
+add({ "Gelo", "Raio" }, { id = "Granizo", name = "Granizo Elétrico", rarity = "Raro" })
+add({ "Vento", "Sombra" }, { id = "NevoaSombria", name = "Névoa Sombria", rarity = "Raro" })
+add({ "Terra", "Raio" }, { id = "Terremoto", name = "Terremoto", rarity = "Raro" })
+add({ "Vapor", "Vento" }, { id = "Tormenta", name = "Tormenta", rarity = "Raro" }) -- nível 2
 
--- Épicos
+-- Épicos (8)
 add({ "Fogo", "Metal" }, { id = "Forja", name = "Forja", rarity = "Epico" })
 add({ "Raio", "Metal" }, { id = "TitaMagnetico", name = "Titã Magnético", rarity = "Epico" })
 add({ "Luz", "Gelo" }, { id = "Cristal", name = "Cristal", rarity = "Epico" })
+add({ "Luz", "Vento" }, { id = "Aurora", name = "Aurora", rarity = "Epico" })
+add({ "Metal", "Terra" }, { id = "ColossoDeFerro", name = "Colosso de Ferro", rarity = "Epico" })
+add({ "Luz", "Metal" }, { id = "PaladinoCromado", name = "Paladino Cromado", rarity = "Epico" })
+add({ "Gelo", "Magma" }, { id = "Obsidiana", name = "Obsidiana", rarity = "Epico" }) -- nível 2
+add({ "ColossoDeFerro", "Fogo" }, { id = "GiganteFundido", name = "Gigante Fundido", rarity = "Epico" }) -- nível 2
 
--- Lendários
+-- Lendários (7)
 add({ "Raio", "Sombra" }, { id = "TempestadeNegra", name = "Tempestade Negra", rarity = "Lendario" })
 add({ "Luz", "Sombra" }, { id = "Eclipse", name = "Eclipse", rarity = "Lendario" })
-add({ "Forja", "Raio" }, { id = "ArmaduraViva", name = "Armadura Viva", rarity = "Lendario" }) -- nível 2: herói + poder
+add({ "Metal", "Sombra" }, { id = "LaminaFantasma", name = "Lâmina Fantasma", rarity = "Lendario" })
+add({ "Fogo", "Sombra" }, { id = "BrasaSombria", name = "Brasa Sombria", rarity = "Lendario" })
+add({ "Forja", "Raio" }, { id = "ArmaduraViva", name = "Armadura Viva", rarity = "Lendario" }) -- nível 2
+add({ "Metal", "Plasma" }, { id = "CiborgueDePlasma", name = "Ciborgue de Plasma", rarity = "Lendario" }) -- nível 2
+add({ "Aurora", "Sombra" }, { id = "Crepusculo", name = "Crepúsculo", rarity = "Lendario" }) -- nível 2
 
--- Míticos (secretos)
+-- Míticos, secretos (3)
 add({ "Sombra", "Gelo" }, { id = "CeifadorDoInverno", name = "Ceifador do Inverno", rarity = "Mitico", condition = "Madrugada" })
 add({ "Fogo", "Raio", "Luz" }, { id = "Supernova", name = "Supernova", rarity = "Mitico", condition = "Invasao" })
+add({ "Eclipse", "Raio" }, { id = "ArautoDoVazio", name = "Arauto do Vazio", rarity = "Mitico", condition = "Madrugada" }) -- nível 2
 
 Fusions.Recipes = recipes
 
