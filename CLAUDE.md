@@ -38,8 +38,8 @@ Simulador de farm em que o jogador funde poderes para criar heróis. A primeira 
 
 ## Divisão de trabalho
 
-- loky: servidor e dados (DataService, EconomyService, FusionService, DiscoveryService, InvasionService, MonetizationService, Fusions, Config).
-- Amigo: interface, mapa e efeitos (controllers do cliente, AnnounceUI, Studio).
+- Davyd: servidor e dados (DataService, EconomyService, FusionService, DiscoveryService, InvasionService, MonetizationService, Fusions, Config).
+- loky: interface, mapa e efeitos (controllers do cliente, AnnounceUI, Studio).
 - Tarefas de cada um por fase e o contrato dos Remotes (dados de cada um): `docs/PLANO-DA-DUPLA.md`. Siga esse contrato.
 - Uma tarefa por branch. Pull request antes de juntar no `main`. Ao terminar uma tarefa, marque-a como feita no plano da dupla.
 

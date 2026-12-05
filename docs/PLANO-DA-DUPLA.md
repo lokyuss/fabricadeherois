@@ -2,23 +2,23 @@
 
 | Quem | Parte | Pasta principal |
 | --- | --- | --- |
-| **loky** | Servidor e dados: regras do jogo, economia, fusão, descoberta, salvamento | `src/server`, `src/serverdata`, `src/shared/data` |
-| **Amigo** (trocar pelo nome) | Interface e mapa: telas, efeitos, sons, mapa e visual dos heróis | `src/client`, Studio (Team Create) |
+| **Davyd** | Servidor e dados: regras do jogo, economia, fusão, descoberta, salvamento | `src/server`, `src/serverdata`, `src/shared/data` |
+| **loky** | Interface e mapa: telas, efeitos, sons, mapa e visual dos heróis | `src/client`, Studio (Team Create) |
 
-Os dois trabalham ao mesmo tempo sem esperar um pelo outro. O que liga as duas partes é o **contrato dos Remotes** (mais abaixo): o loky garante que o servidor manda e recebe exatamente aquilo, e o Amigo monta as telas contando com isso.
+Os dois trabalham ao mesmo tempo sem esperar um pelo outro. O que liga as duas partes é o **contrato dos Remotes** (mais abaixo): o Davyd garante que o servidor manda e recebe exatamente aquilo, e o loky monta as telas contando com isso.
 
 ## Fase 1: Fundação (semanas 1 e 2)
 
 **Objetivo:** o jogador entra, clica para treinar, a Energia sobe, compra Fogo e Gelo, sai e volta sem perder nada.
 
-### loky
+### Davyd
 - [ ] DataService: carregar e salvar o perfil (ProfileStore), com perfil inicial zerado
 - [ ] EconomyService: Remote `Train` dá Energia (com limite de cliques por segundo)
 - [ ] EconomyService: Remote `BuyPower` confere preço e zona e entrega o poder
 - [ ] Enviar `DataChanged` sempre que o perfil mudar
 - [ ] Testar: sair e entrar de novo mantém Energia e poderes
 
-### Amigo
+### loky
 - [ ] Ligar o Team Create e montar a zona 1 do mapa (spawn, ponto de treino, loja)
 - [ ] HudController: contador de Energia e Gemas, atualizado pelo `DataChanged`
 - [ ] Botão/ponto de treino que dispara `Train`, com número subindo e partícula
@@ -31,7 +31,7 @@ Os dois trabalham ao mesmo tempo sem esperar um pelo outro. O que liga as duas p
 
 **Objetivo:** fundir poderes, ganhar heróis e ver o anúncio dourado quando alguém descobre primeiro.
 
-### loky
+### Davyd
 - [ ] Completar `Fusions.luau` com os 30 heróis da versão 1
 - [ ] FusionService: Remote `Fuse` (valida, cobra a taxa, devolve metade se for inválida)
 - [ ] DiscoveryService: registro global com `UpdateAsync` + anúncio via MessagingService
@@ -39,7 +39,7 @@ Os dois trabalham ao mesmo tempo sem esperar um pelo outro. O que liga as duas p
 - [ ] Remote `EquipHero` e multiplicador dos heróis equipados no ganho
 - [ ] Rebirth (zera moedas e poderes, mantém heróis e descobertas)
 
-### Amigo
+### loky
 - [ ] FusionUI: tela do Fusionador (escolher 2 ou 3 itens e pedir a fusão)
 - [ ] NotebookUI: Caderno de Fusões com silhuetas "???" dos que faltam
 - [ ] AnnounceUI: faixa dourada de descoberta global e faixa menor do servidor
@@ -51,12 +51,12 @@ Os dois trabalham ao mesmo tempo sem esperar um pelo outro. O que liga as duas p
 
 ## Fase 3: Lançamento (semanas 5 e 6)
 
-### loky
+### Davyd
 - [ ] InvasionService: chefão a cada 15 min, vida pelo número de jogadores, recompensa pelo dano
 - [ ] Rankings (OrderedDataStore) e dados do Mural dos Descobridores
 - [ ] MonetizationService: game passes e produtos de desenvolvedor
 
-### Amigo
+### loky
 - [ ] Chefão (modelo, animações, barra de vida, aviso de 60 s)
 - [ ] Mural dos Descobridores no lobby e tela de rankings
 - [ ] Loja de Robux (tela)
@@ -70,10 +70,10 @@ Os dois trabalham ao mesmo tempo sem esperar um pelo outro. O que liga as duas p
 
 | Tarefa | Quem |
 | --- | --- |
-| Caminho do Herói ou do Vilão (regras e fusões exclusivas) | loky |
-| Visual de cada lado e telas de escolha | Amigo |
-| Novos heróis a cada 2 semanas (receitas e balanceamento) | loky |
-| Modelos e efeitos dos novos heróis | Amigo |
+| Caminho do Herói ou do Vilão (regras e fusões exclusivas) | Davyd |
+| Visual de cada lado e telas de escolha | loky |
+| Novos heróis a cada 2 semanas (receitas e balanceamento) | Davyd |
+| Modelos e efeitos dos novos heróis | loky |
 | Eventos de fim de semana | Os dois |
 
 ## Contrato dos Remotes
@@ -90,7 +90,7 @@ Os nomes ficam em `src/shared/Remotes.luau`. Os dados que cada um leva estão ab
 | `Discovery` | servidor → todos | `{ kind: "global" \| "server", heroId, heroName, rarity, playerName }` |
 | `InvasionState` | servidor → todos | `{ state: "warning" \| "started" \| "ended", endsAt: number? }` |
 
-Enquanto o servidor de uma tarefa não estiver pronto, o Amigo pode testar a tela disparando dados falsos no próprio cliente, no formato acima.
+Enquanto o servidor de uma tarefa não estiver pronto, o loky pode testar a tela disparando dados falsos no próprio cliente, no formato acima.
 
 ## Como trabalhar
 
