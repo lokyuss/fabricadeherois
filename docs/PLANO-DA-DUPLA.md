@@ -55,7 +55,7 @@ Os dois trabalham ao mesmo tempo sem esperar um pelo outro. O que liga as duas p
 
 ### Davyd
 - [x] InvasionService: chefão a cada 15 min, vida pelo número de jogadores, recompensa pelo dano
-- [ ] Rankings (OrderedDataStore) e dados do Mural dos Descobridores
+- [x] Rankings (OrderedDataStore) e dados do Mural dos Descobridores
 - [ ] MonetizationService: game passes e produtos de desenvolvedor
 
 ### loky
