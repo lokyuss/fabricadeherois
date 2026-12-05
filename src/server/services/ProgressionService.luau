@@ -1,5 +1,5 @@
 --!strict
--- Heróis equipados e rebirth.
+-- Heróis equipados, rebirth e abertura de zonas.
 --
 -- Remotes (contrato em docs/PLANO-DA-DUPLA.md):
 --   EquipHero cliente -> servidor: heroId: string, equip: boolean
@@ -78,11 +78,35 @@ local function onRebirth(player: Player)
 	print(`[ProgressionService] {player.Name} fez o rebirth nº {data.rebirths}`)
 end
 
+-- Abre o portão da próxima zona. Só aceita a zona logo depois da maior já aberta.
+local function onUnlockZone(player: Player, zone: unknown)
+	if not limiter:Allow(player) then
+		return
+	end
+	if typeof(zone) ~= "number" then
+		return
+	end
+	local data = DataService.Get(player)
+	if data == nil or zone ~= data.maxZone + 1 then
+		return
+	end
+	local cost = (Config.ZoneUnlockCost :: { [number]: number })[zone]
+	if cost == nil or data.energy < cost then
+		return -- zona não existe ou Energia insuficiente
+	end
+	DataService.Update(player, function(d)
+		d.energy -= cost
+		d.maxZone = zone
+	end)
+	print(`[ProgressionService] {player.Name} abriu a zona {zone}`)
+end
+
 function ProgressionService.Init() end
 
 function ProgressionService.Start()
 	Remotes.Get(Remotes.Names.EquipHero).OnServerEvent:Connect(onEquipHero)
 	Remotes.Get(Remotes.Names.Rebirth).OnServerEvent:Connect(onRebirth)
+	Remotes.Get(Remotes.Names.UnlockZone).OnServerEvent:Connect(onUnlockZone)
 end
 
 return ProgressionService

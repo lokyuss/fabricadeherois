@@ -4,6 +4,7 @@
 --   F = fundir Fogo+Gelo    G = fundir Fogo+Fogo (combinação que não existe)
 --   E = equipar Vapor       U = desequipar Vapor
 --   K = ganhar 10.000 de Energia (DevTools do servidor)   R = rebirth
+--   Z = abrir a próxima zona   N = comprar Terra (poder da zona 2)
 -- Mostra na janela Saída cada DataChanged, resultado de fusão e anúncio.
 
 local RunService = game:GetService("RunService")
@@ -21,6 +22,8 @@ local buyPower = Remotes.Get(Remotes.Names.BuyPower)
 local fuse = Remotes.Get(Remotes.Names.Fuse)
 local equipHero = Remotes.Get(Remotes.Names.EquipHero)
 local rebirth = Remotes.Get(Remotes.Names.Rebirth)
+local unlockZone = Remotes.Get(Remotes.Names.UnlockZone)
+local lastMaxZone = 1
 local giveEnergy = ReplicatedStorage:WaitForChild("DevGiveEnergy", 10) :: RemoteEvent?
 
 Remotes.Get(Remotes.Names.Discovery).OnClientEvent:Connect(function(info)
@@ -37,18 +40,21 @@ Remotes.Get(Remotes.Names.FuseResult).OnClientEvent:Connect(function(result)
 end)
 
 Remotes.Get(Remotes.Names.DataChanged).OnClientEvent:Connect(function(data)
+	lastMaxZone = data.maxZone or lastMaxZone
 	local powers = {}
 	for id, count in data.powers do
 		table.insert(powers, `{id} x{count}`)
 	end
 	local heroes = {}
 	for id, count in data.heroes do
-		table.insert(heroes, `{id} x{count}`)
+		local info = data.heroInfo and data.heroInfo[id]
+		local label = if info then `{info.name} ({info.rarity})` else id
+		table.insert(heroes, `{label} x{count}`)
 	end
 	print(
 		`[DevTools] Energia: {data.energy} | Gemas: {data.gems} | Poderes: {table.concat(powers, ", ")}`
 			.. ` | Heróis: {table.concat(heroes, ", ")} | Equipados: {table.concat(data.equipped, ", ")}`
-			.. ` | Rebirths: {data.rebirths}`
+			.. ` | Rebirths: {data.rebirths} | Zona máx: {data.maxZone}`
 	)
 end)
 
@@ -75,7 +81,11 @@ UserInputService.InputBegan:Connect(function(input, typing)
 		giveEnergy:FireServer()
 	elseif key == Enum.KeyCode.R then
 		rebirth:FireServer()
+	elseif key == Enum.KeyCode.Z then
+		unlockZone:FireServer(lastMaxZone + 1)
+	elseif key == Enum.KeyCode.N then
+		buyPower:FireServer("Terra")
 	end
 end)
 
-print("[DevTools] Atalhos: T treinar | B Fogo | V Gelo | F fundir | G fusão inválida | E/U equipar Vapor | K +10.000 | R rebirth")
+print("[DevTools] Atalhos: T treinar | B Fogo | V Gelo | F fundir | G fusão inválida | E/U equipar Vapor | K +10.000 | R rebirth | Z abrir zona | N Terra")

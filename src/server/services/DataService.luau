@@ -13,10 +13,12 @@
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local ServerStorage = game:GetService("ServerStorage")
 
 local ProfileStore = require(script.Parent.Parent.packages.ProfileStore) :: any
 local ProfileTemplate = require(script.Parent.Parent.data.ProfileTemplate)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
+local Fusions = require(ServerStorage.ServerData.Fusions)
 
 type ProfileData = ProfileTemplate.ProfileData
 
@@ -34,6 +36,25 @@ local loadedEvent = Instance.new("BindableEvent")
 DataService.PlayerLoaded = loadedEvent.Event
 
 -- O que o cliente recebe pelo Remote DataChanged (contrato em docs/PLANO-DA-DUPLA.md).
+-- Nome e raridade só dos heróis que o jogador tem ou já descobriu (nunca a lista toda,
+-- que é segredo). Assim a tela mostra o nome certo mesmo depois de sair e voltar.
+local function heroInfoFor(data: ProfileData): { [string]: { name: string, rarity: string } }
+	local info = {}
+	local function add(heroId: string)
+		local hero = Fusions.HeroesById[heroId]
+		if hero then
+			info[heroId] = { name = hero.name, rarity = hero.rarity }
+		end
+	end
+	for heroId in data.heroes do
+		add(heroId)
+	end
+	for _, heroId in data.discoveries do
+		add(heroId)
+	end
+	return info
+end
+
 local function clientView(data: ProfileData)
 	return {
 		energy = data.energy,
@@ -44,6 +65,8 @@ local function clientView(data: ProfileData)
 		equipped = data.equipped,
 		rebirths = data.rebirths,
 		discoveries = data.discoveries,
+		maxZone = data.maxZone,
+		heroInfo = heroInfoFor(data),
 	}
 end
 
