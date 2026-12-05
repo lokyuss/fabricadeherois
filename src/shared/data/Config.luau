@@ -123,24 +123,25 @@ Config.FirstDiscoveryGems = 50 -- Gemas para quem descobre um herói antes de to
 -- Regra: nada que se compra com Robux dá a primeira descoberta de um herói.
 -- Os ids vêm do Creator Dashboard (experiência Fábrica de Heróis). Id 0 = não criado (o servidor ignora).
 -- No Studio dá para testar com os atalhos do DevTools, sem comprar.
--- Preço em Robux fica no Dashboard: os produtos já estão com os preços abaixo;
--- os passes foram criados sem estar à venda (os preços nos comentários são sugestões).
+-- Preço em Robux fica no Dashboard (os comentários abaixo mostram o preço de lá).
+-- Tudo à venda. Produtos com preços gerenciados (a Roblox ajusta por região, nunca acima do preço
+-- definido); passes com preço fixo.
 Config.GamePasses = {
-	EnergiaX2 = 2108840368, -- Energia 2x para sempre (sugestão: 199 Robux)
-	AutoTreino = 2108929667, -- treina sozinho perto do ponto de treino (sugestão: 249 Robux)
-	EspacoExtra = 2107694511, -- +1 espaço de herói, acima do limite (sugestão: 149 Robux)
-	VIP = 2111350344, -- tag VIP e +20% de Gemas (sugestão: 299 Robux)
-	FusaoSegura = 2109745460, -- fusão inválida devolve todos os ingredientes (sugestão: 99 Robux)
-	CacadorDeViloes = 2107484576, -- recompensa da invasão em dobro (sugestão: 149 Robux)
+	EnergiaX2 = 2108840368, -- Energia 2x para sempre (199 Robux)
+	AutoTreino = 2108929667, -- treina sozinho perto do ponto de treino (249 Robux)
+	EspacoExtra = 2107694511, -- +1 espaço de herói, acima do limite (149 Robux)
+	VIP = 2111350344, -- tag VIP e +20% de Gemas (299 Robux)
+	FusaoSegura = 2109745460, -- fusão inválida devolve todos os ingredientes (99 Robux)
+	CacadorDeViloes = 2107484576, -- recompensa da invasão em dobro (149 Robux)
 }
 
 Config.Products = {
-	GemasP = 3740271902, -- pacote pequeno de Gemas (sugestão: 49 Robux)
-	GemasM = 3740272141, -- pacote médio de Gemas (sugestão: 199 Robux)
-	GemasG = 3740272334, -- pacote grande de Gemas (sugestão: 399 Robux)
-	Energia = 3740272512, -- Pacote de Energia (sugestão: 99 Robux)
-	Dica = 3740272739, -- Dica de fusão (sugestão: 75 Robux)
-	Boost = 3740272921, -- Boost 2x por 15 min (sugestão: 49 Robux)
+	GemasP = 3740271902, -- pacote pequeno de Gemas (49 Robux)
+	GemasM = 3740272141, -- pacote médio de Gemas (199 Robux)
+	GemasG = 3740272334, -- pacote grande de Gemas (399 Robux)
+	Energia = 3740272512, -- Pacote de Energia (99 Robux)
+	Dica = 3740272739, -- Dica de fusão (75 Robux)
+	Boost = 3740272921, -- Boost 2x por 15 min (49 Robux)
 }
 
 Config.GemPacks = {
