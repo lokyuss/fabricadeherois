@@ -142,7 +142,9 @@ local function giveRewards(defeated: boolean)
 			else 1
 		local energy =
 			math.floor(math.max(damage * Config.InvasionEnergyPerDamage, Config.InvasionMinEnergy) * factor * hunter)
-		local fragments = math.floor((Config.InvasionFragments + (if isTop then 2 else 0)) * factor * hunter)
+		-- Caminho do Vilão: Fragmentos em dobro.
+		local villain = if playerData and playerData.side == "Vilao" then Config.VillainFragmentMultiplier else 1
+		local fragments = math.floor((Config.InvasionFragments + (if isTop then 2 else 0)) * factor * hunter * villain)
 		local sombra = defeated and (isTop or math.random() < Config.InvasionSombraChance)
 
 		EconomyService.AddEnergy(player, energy)

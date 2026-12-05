@@ -72,7 +72,7 @@ Os dois trabalham ao mesmo tempo sem esperar um pelo outro. O que liga as duas p
 
 | Tarefa | Quem |
 | --- | --- |
-| Caminho do Herói ou do Vilão (regras e fusões exclusivas) | Davyd |
+| Caminho do Herói ou do Vilão (regras e fusões exclusivas) | Davyd (feito: `heroi-vilao`) |
 | Visual de cada lado e telas de escolha | loky |
 | Novos heróis a cada 2 semanas (receitas e balanceamento) | Davyd |
 | Modelos e efeitos dos novos heróis | loky |
@@ -91,11 +91,12 @@ Os nomes ficam em `src/shared/Remotes.luau`. Os dados que cada um leva estão ab
 | `EquipHero` | cliente → servidor | `heroId: string`, `equip: boolean` |
 | `Rebirth` | cliente → servidor | nada. Custo: `Config.RebirthCost(rebirths)`; espaços de herói: `Config.HeroSlots(rebirths, temEspacoExtra)`, com `temEspacoExtra = table.find(passes, "EspacoExtra") ~= nil` (funções em `Config.luau`, a tela pode usar) |
 | `UnlockZone` | cliente → servidor | `zone: number` (sempre `maxZone + 1`). Custo: `Config.ZoneUnlockCost[zone]` |
-| `DataChanged` | servidor → cliente | perfil visível: `{ energy, gems, fragments, powers, heroes, equipped, rebirths, discoveries, maxZone, heroInfo }`. `maxZone` = maior zona aberta; `heroInfo` = `{ [heroId] = { name, rarity } }` só dos heróis que o jogador tem, já descobriu ou recebeu como dica. Também: `passes` (lista de game passes, ex.: `{ "EnergiaX2", "VIP" }`), `boostEndsAt` (`os.time()` em que o Boost 2x acaba; 0 ou passado = sem boost) e `hints` = `{ [heroId] = { ingredients = { ids }, condition? } }` (receitas reveladas por Dica) |
+| `DataChanged` | servidor → cliente | perfil visível: `{ energy, gems, fragments, powers, heroes, equipped, rebirths, discoveries, maxZone, heroInfo }`. `maxZone` = maior zona aberta; `heroInfo` = `{ [heroId] = { name, rarity } }` só dos heróis que o jogador tem, já descobriu ou recebeu como dica. Também: `side` (`"Heroi"`, `"Vilao"` ou nil), `passes` (lista de game passes, ex.: `{ "EnergiaX2", "VIP" }`), `boostEndsAt` (`os.time()` em que o Boost 2x acaba; 0 ou passado = sem boost) e `hints` = `{ [heroId] = { ingredients = { ids }, condition? } }` (receitas reveladas por Dica) |
 | `Discovery` | servidor → todos | `{ kind: "global" \| "server", heroId, heroName, rarity, playerName }` |
 | `InvasionState` | servidor → clientes | `{ state = "warning", startsAt }`, `{ state = "started", health, maxHealth, endsAt }`, `{ state = "health", health, maxHealth }` (até 4/s), `{ state = "ended", defeated, reward? }` com `reward = { energy, fragments, sombra, damage, top }` só para quem participou |
 | `AttackBoss` | cliente → servidor | nada. Vale só perto do chefão (`Config.BossAttackRange`) e durante a invasão |
 | `Leaderboards` | servidor → clientes | `{ mural = { { name, heroName, rarity, time } }, discoverers = { { name, value } }, energy = { { name, value } } }`. Mural: últimos 20 descobridores globais, mais recente primeiro; rankings: top 10. Chega ao entrar, a cada 60 s e a cada descoberta global |
+| `ChooseSide` | cliente → servidor | `side: "Heroi" \| "Vilao"`. Liberado com `Config.SideUnlockRebirths` rebirths; a primeira escolha é grátis, trocar custa `Config.SideSwitchGems` Gemas. O lado volta no `DataChanged` (`side`). Herói: multiplicador x`Config.HeroSideMultiplier`. Vilão: taxa de fusão com desconto (`Config.FeeForSide(taxa, side)`, a tela usa para mostrar o valor) e Fragmentos da invasão x`Config.VillainFragmentMultiplier`. Heróis exclusivos têm `side` no `heroInfo` |
 | `UseGems` | cliente → servidor | `item: "Dica" \| "Boost"`. Preço: `Config.HintGemCost` / `Config.BoostGemCost` |
 | `ShopResult` | servidor → cliente | `{ item, ok, reason?, heroId?, heroName?, amount? }`. `item` = chave do passe ou produto (`Config.GamePasses` / `Config.Products`), ou `"Dica"`/`"Boost"` da loja de Gemas. `reason`: `"noGems"`, `"noHint"` (nenhum herói para revelar; se foi com Robux, `ok = true` e `amount` = Gemas dadas no lugar). `amount`: Gemas, Energia ou segundos de Boost |
 

@@ -10,6 +10,7 @@
 --   1 a 6 = liga/desliga passe: 1 Energia 2x, 2 Auto-treino, 3 Espaço extra, 4 VIP,
 --           5 Fusão Segura, 6 Caçador de Vilões
 --   H = Dica com Gemas   J = Boost com Gemas
+--   C = escolher o lado Herói   L = escolher o lado Vilão (precisa de 1 rebirth; trocar custa Gemas)
 --   M = simular compra de Gemas (pacote P)   Y = simular Dica com Robux   P = simular Pacote de Energia
 -- Mostra na janela Saída cada DataChanged, resultado de fusão e anúncio.
 
@@ -70,6 +71,7 @@ local giveEnergy = ReplicatedStorage:WaitForChild("DevGiveEnergy", 10) :: Remote
 local togglePass = ReplicatedStorage:WaitForChild("DevTogglePass", 10) :: RemoteEvent?
 local grantProduct = ReplicatedStorage:WaitForChild("DevGrantProduct", 10) :: RemoteEvent?
 local useGems = Remotes.Get(Remotes.Names.UseGems)
+local chooseSide = Remotes.Get(Remotes.Names.ChooseSide)
 
 local PASS_KEYS = {
 	[Enum.KeyCode.One] = "EnergiaX2",
@@ -129,7 +131,7 @@ Remotes.Get(Remotes.Names.DataChanged).OnClientEvent:Connect(function(data)
 	end
 	local boostLeft = math.max(0, (data.boostEndsAt or 0) - os.time())
 	print(
-		`[DevTools] Passes: {table.concat(data.passes or {}, ", ")} | Boost: {boostLeft}s`
+		`[DevTools] Lado: {data.side or "-"} | Passes: {table.concat(data.passes or {}, ", ")} | Boost: {boostLeft}s`
 			.. ` | Dicas: {table.concat(hints, "; ")}`
 	)
 end)
@@ -171,7 +173,11 @@ UserInputService.InputBegan:Connect(function(input, typing)
 		useGems:FireServer("Dica")
 	elseif key == Enum.KeyCode.J then
 		useGems:FireServer("Boost")
+	elseif key == Enum.KeyCode.C then
+		chooseSide:FireServer("Heroi")
+	elseif key == Enum.KeyCode.L then
+		chooseSide:FireServer("Vilao")
 	end
 end)
 
-print("[DevTools] Atalhos: T treinar | B Fogo | V Gelo | F fundir | G fusão inválida | E/U equipar Vapor | K +10.000 | R rebirth | Z abrir zona | N Terra | X atacar chefão | 1-6 passes | H dica (Gemas) | J boost (Gemas) | M Gemas | Y dica (Robux) | P Energia")
+print("[DevTools] Atalhos: T treinar | B Fogo | V Gelo | F fundir | G fusão inválida | E/U equipar Vapor | K +10.000 | R rebirth | Z abrir zona | N Terra | X atacar chefão | 1-6 passes | H dica (Gemas) | J boost (Gemas) | C/L lado Herói/Vilão | M Gemas | Y dica (Robux) | P Energia")

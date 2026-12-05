@@ -24,6 +24,7 @@ Remotes.Names = {
 	AttackBoss = "AttackBoss", -- cliente -> servidor: atacar o chefão (sem dados)
 	Leaderboards = "Leaderboards", -- servidor -> clientes: mural dos descobridores e rankings
 	UseGems = "UseGems", -- cliente -> servidor: gastar Gemas na loja ("Dica" ou "Boost")
+	ChooseSide = "ChooseSide", -- cliente -> servidor: escolher ou trocar de lado ("Heroi" ou "Vilao")
 	ShopResult = "ShopResult", -- servidor -> cliente: resultado de compra com Gemas ou Robux
 }
 

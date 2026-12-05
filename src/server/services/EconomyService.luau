@@ -28,7 +28,7 @@ local EconomyService = {}
 local limiter = RateLimiter.new(Config.MaxRequestsPerSecond)
 local warnedNoTrainPoint = false
 
--- Multiplicador total: heróis equipados (somados) x rebirths x game pass Energia 2x x Boost.
+-- Multiplicador total: heróis equipados (somados) x rebirths x game pass Energia 2x x Boost x lado Herói.
 function EconomyService.GetMultiplier(player: Player): number
 	local data = DataService.Get(player)
 	if data == nil then
@@ -48,7 +48,9 @@ function EconomyService.GetMultiplier(player: Player): number
 	local passBonus = if table.find(data.passes, "EnergiaX2") then Config.EnergyPassMultiplier else 1
 	local boostBonus = if data.boostEndsAt > os.time() then Config.BoostMultiplier else 1
 
-	return heroBonus * rebirthBonus * passBonus * boostBonus
+	local sideBonus = if data.side == "Heroi" then Config.HeroSideMultiplier else 1
+
+	return heroBonus * rebirthBonus * passBonus * boostBonus * sideBonus
 end
 
 function EconomyService.AddEnergy(player: Player, amount: number)

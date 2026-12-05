@@ -13,6 +13,9 @@
 -- - Combinação inválida (ou condição secreta não cumprida): gasta os ingredientes e a taxa,
 --   devolve Config.FailedFusionRefund dos ingredientes, sorteados.
 -- - Herói usado como ingrediente sai da lista de equipados se acabar.
+-- - Herói exclusivo de um lado (hero.side): só funciona para quem escolheu esse lado;
+--   para os outros é uma combinação inválida, como as falsas pistas.
+-- - Vilão paga a taxa com desconto (Config.FeeForSide).
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerStorage = game:GetService("ServerStorage")
@@ -92,7 +95,10 @@ local function isMadrugada(): boolean
 	return hourBrasilia < 6
 end
 
-local function conditionMet(hero: Hero): boolean
+local function conditionMet(hero: Hero, data: ProfileData): boolean
+	if hero.side ~= nil and data.side ~= hero.side then
+		return false
+	end
 	if hero.condition == "Madrugada" then
 		return isMadrugada()
 	elseif hero.condition == "Invasao" then
@@ -143,18 +149,19 @@ local function onFuse(player: Player, value: unknown)
 		end
 	end
 
-	local fee = FusionService.FeeFor(ingredients)
-	if fee == nil then
+	local baseFee = FusionService.FeeFor(ingredients)
+	if baseFee == nil then
 		fuseResult:FireClient(player, { success = false, reason = "missing" })
 		return
 	end
+	local fee = Config.FeeForSide(baseFee, data.side)
 	if not EconomyService.SpendEnergy(player, fee) then
 		fuseResult:FireClient(player, { success = false, reason = "noEnergy", fee = fee })
 		return
 	end
 
 	local hero = Fusions.Recipes[Fusions.KeyFor(ingredients)]
-	local works = hero ~= nil and conditionMet(hero)
+	local works = hero ~= nil and conditionMet(hero, data)
 
 	if not works then
 		-- Gasta os ingredientes e devolve uma parte, sorteada.

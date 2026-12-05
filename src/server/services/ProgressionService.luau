@@ -4,6 +4,7 @@
 -- Remotes (contrato em docs/PLANO-DA-DUPLA.md):
 --   EquipHero cliente -> servidor: heroId: string, equip: boolean
 --   Rebirth   cliente -> servidor: sem dados
+--   ChooseSide cliente -> servidor: side: "Heroi" | "Vilao"
 -- O resultado volta pelo DataChanged (equipped e rebirths mudam).
 --
 -- Regras:
@@ -101,12 +102,38 @@ local function onUnlockZone(player: Player, zone: unknown)
 	print(`[ProgressionService] {player.Name} abriu a zona {zone}`)
 end
 
+-- Caminho do Herói ou do Vilão. Liberado com Config.SideUnlockRebirths rebirths.
+-- A primeira escolha é grátis; trocar depois custa Config.SideSwitchGems.
+-- Os heróis exclusivos do lado antigo continuam no inventário (só não dá para fundir mais).
+local function onChooseSide(player: Player, side: unknown)
+	if not limiter:Allow(player) then
+		return
+	end
+	if side ~= "Heroi" and side ~= "Vilao" then
+		return
+	end
+	local data = DataService.Get(player)
+	if data == nil or data.rebirths < Config.SideUnlockRebirths or data.side == side then
+		return
+	end
+	local cost = if data.side == nil then 0 else Config.SideSwitchGems
+	if data.gems < cost then
+		return
+	end
+	DataService.Update(player, function(d)
+		d.gems -= cost
+		d.side = side :: string
+	end)
+	print(`[ProgressionService] {player.Name} escolheu o lado {side} (custo: {cost} Gemas)`)
+end
+
 function ProgressionService.Init() end
 
 function ProgressionService.Start()
 	Remotes.Get(Remotes.Names.EquipHero).OnServerEvent:Connect(onEquipHero)
 	Remotes.Get(Remotes.Names.Rebirth).OnServerEvent:Connect(onRebirth)
 	Remotes.Get(Remotes.Names.UnlockZone).OnServerEvent:Connect(onUnlockZone)
+	Remotes.Get(Remotes.Names.ChooseSide).OnServerEvent:Connect(onChooseSide)
 end
 
 return ProgressionService

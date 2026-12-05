@@ -50,6 +50,13 @@ Config.RebirthSlotBonus = 1 -- espaços de herói ganhos a cada rebirth
 Config.RebirthBaseCost = 10_000 -- Energia para o primeiro rebirth
 Config.RebirthCostGrowth = 2 -- cada rebirth seguinte custa o dobro
 
+-- Caminho do Herói ou do Vilão (escolhido a partir do primeiro rebirth)
+Config.SideUnlockRebirths = 1 -- rebirths necessários para escolher um lado
+Config.SideSwitchGems = 300 -- Gemas para trocar de lado depois da primeira escolha (a primeira é grátis)
+Config.HeroSideMultiplier = 1.25 -- Herói: +25% no multiplicador (treino, auto-treino e dano no chefão)
+Config.VillainFeeDiscount = 0.3 -- Vilão: taxa de fusão 30% mais barata
+Config.VillainFragmentMultiplier = 2 -- Vilão: Fragmentos da invasão em dobro
+
 -- Zonas: Energia para abrir o portão de cada zona (zona 1 já começa aberta).
 -- Tem que abrir em ordem: só dá para abrir a zona N com a zona N-1 aberta.
 Config.ZoneUnlockCost = {
@@ -67,6 +74,11 @@ end
 function Config.HeroSlots(rebirths: number, extraSlotPass: boolean?): number
 	local slots = math.min(Config.StartingHeroSlots + rebirths * Config.RebirthSlotBonus, Config.MaxHeroSlots)
 	return slots + (if extraSlotPass then Config.ExtraSlotPassBonus else 0)
+end
+
+-- Taxa de fusão depois do desconto do lado (o cliente usa para mostrar o valor certo).
+function Config.FeeForSide(fee: number, side: string?): number
+	return if side == "Vilao" then math.ceil(fee * (1 - Config.VillainFeeDiscount)) else fee
 end
 
 -- Gemas ganhas com o bônus do VIP (arredonda para baixo).

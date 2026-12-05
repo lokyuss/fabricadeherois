@@ -6,16 +6,22 @@
 -- Condições das fusões secretas:
 --   Madrugada = entre 0h e 5h59 no horário de Brasília
 --   Invasao   = durante uma invasão de vilão
+--
+-- Heróis com side = "Heroi" ou "Vilao" são exclusivos: a fusão só funciona para quem
+-- escolheu esse lado (Caminho do Herói ou do Vilão, a partir do primeiro rebirth).
 
 export type Rarity = "Comum" | "Raro" | "Epico" | "Lendario" | "Mitico"
 
 export type Condition = "Madrugada" | "Invasao"
+
+export type Side = "Heroi" | "Vilao"
 
 export type Hero = {
 	id: string,
 	name: string,
 	rarity: Rarity,
 	condition: Condition?, -- se existir, a fusão só funciona nessa condição
+	side: Side?, -- se existir, só quem escolheu esse lado consegue fundir
 }
 
 local Fusions = {}
@@ -77,6 +83,16 @@ add({ "Aurora", "Sombra" }, { id = "Crepusculo", name = "Crepúsculo", rarity = 
 add({ "Sombra", "Gelo" }, { id = "CeifadorDoInverno", name = "Ceifador do Inverno", rarity = "Mitico", condition = "Madrugada" })
 add({ "Fogo", "Raio", "Luz" }, { id = "Supernova", name = "Supernova", rarity = "Mitico", condition = "Invasao" })
 add({ "Eclipse", "Raio" }, { id = "ArautoDoVazio", name = "Arauto do Vazio", rarity = "Mitico", condition = "Madrugada" }) -- nível 2
+
+-- Exclusivos do Caminho do Herói (3)
+add({ "Aurora", "Luz" }, { id = "GuardiaoSolar", name = "Guardião Solar", rarity = "Lendario", side = "Heroi" })
+add({ "Luz", "Metal", "Vento" }, { id = "SentinelaAlada", name = "Sentinela Alada", rarity = "Epico", side = "Heroi" })
+add({ "Cristal", "GuardiaoSolar" }, { id = "CoracaoEstelar", name = "Coração Estelar", rarity = "Mitico", side = "Heroi" }) -- nível 3
+
+-- Exclusivos do Caminho do Vilão (3)
+add({ "BrasaSombria", "Vento" }, { id = "SenhorDasCinzas", name = "Senhor das Cinzas", rarity = "Lendario", side = "Vilao" })
+add({ "Geleira", "Sombra" }, { id = "CarcereiroGlacial", name = "Carcereiro Glacial", rarity = "Epico", side = "Vilao" })
+add({ "LaminaFantasma", "SenhorDasCinzas" }, { id = "AbismoVivo", name = "Abismo Vivo", rarity = "Mitico", side = "Vilao" }) -- nível 3
 
 Fusions.Recipes = recipes
 

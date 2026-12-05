@@ -39,12 +39,12 @@ DataService.PlayerLoaded = loadedEvent.Event
 -- O que o cliente recebe pelo Remote DataChanged (contrato em docs/PLANO-DA-DUPLA.md).
 -- Nome e raridade só dos heróis que o jogador tem ou já descobriu (nunca a lista toda,
 -- que é segredo). Assim a tela mostra o nome certo mesmo depois de sair e voltar.
-local function heroInfoFor(data: ProfileData): { [string]: { name: string, rarity: string } }
+local function heroInfoFor(data: ProfileData): { [string]: { name: string, rarity: string, side: string? } }
 	local info = {}
 	local function add(heroId: string)
 		local hero = Fusions.HeroesById[heroId]
 		if hero then
-			info[heroId] = { name = hero.name, rarity = hero.rarity }
+			info[heroId] = { name = hero.name, rarity = hero.rarity, side = hero.side }
 		end
 	end
 	for heroId in data.heroes do
@@ -85,6 +85,7 @@ local function clientView(data: ProfileData)
 		discoveries = data.discoveries,
 		maxZone = data.maxZone,
 		heroInfo = heroInfoFor(data),
+		side = data.side,
 		passes = data.passes,
 		boostEndsAt = data.boostEndsAt,
 		hints = hintsFor(data),

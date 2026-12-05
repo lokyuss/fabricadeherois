@@ -113,6 +113,10 @@ local function pickHint(player: Player): string?
 		if table.find(data.discoveries, heroId) or table.find(data.hints, heroId) then
 			continue
 		end
+		local hero = Fusions.HeroesById[heroId]
+		if hero.side ~= nil and hero.side ~= data.side then
+			continue -- exclusivo do outro lado: a dica não serviria
+		end
 		table.insert(candidates, heroId)
 	end
 	-- Embaralha e pega o primeiro que alguém no mundo já descobriu.
