@@ -11,15 +11,16 @@ local TweenService = game:GetService("TweenService")
 local HeroInfo = require(script.Parent.Parent.HeroInfo)
 local Rarity = require(script.Parent.Parent.Rarity)
 local ServerApi = require(script.Parent.Parent.ServerApi)
+local Theme = require(script.Parent.Parent.Theme)
 
 -- Som provisório que já vem no Roblox. Para trocar, coloque aqui o id do som novo (rbxassetid://...).
 local GLOBAL_SOUND_ID = "rbxasset://sounds/electronicpingshort.wav"
 
-local TOP_Y = 58 -- abaixo dos contadores da HUD (topo central)
+local TOP_Y = 62 -- abaixo das pílulas da HUD (topo central)
 local GLOBAL_SECONDS = 5 -- tempo na tela
 local SERVER_SECONDS = 3
 local SLIDE_SECONDS = 0.35
-local HIDDEN_Y = -100 -- acima da tela (e da barra do topo), fora de vista
+local HIDDEN_Y = -130 -- acima da tela (e da barra do topo), fora de vista
 local MAX_QUEUE = 10 -- se acumular mais que isso, os anúncios do servidor mais antigos são descartados
 
 type Announcement = {
@@ -37,54 +38,40 @@ local globalSound: Sound
 local queue: { Announcement } = {}
 local wakeUp: thread? = nil
 
-local function makeLabel(parent: Instance, text: string, size: number, color: Color3, font: Enum.Font): TextLabel
-	local label = Instance.new("TextLabel")
-	label.BackgroundTransparency = 1
-	label.Size = UDim2.new(1, 0, 0, size + 6)
-	label.Font = font
-	label.TextSize = size
-	label.TextWrapped = true
-	label.TextColor3 = color
-	label.Text = text
-	label.Parent = parent
+-- Protege textos vindos do servidor dentro de RichText.
+local function escape(text: string): string
+	return (text:gsub("&", "&amp;"):gsub("<", "&lt;"):gsub(">", "&gt;"))
+end
 
-	local stroke = Instance.new("UIStroke")
-	stroke.Thickness = 1.5
-	stroke.Color = Color3.new(0, 0, 0)
-	stroke.Parent = label
-	return label
+local function colored(text: string, color: Color3): string
+	return `<font color="#{color:ToHex()}">{escape(text)}</font>`
 end
 
 local function buildBanner(item: Announcement): Frame
 	local isGlobal = item.kind == "global"
 	local rarityColor = Rarity.Color(item.rarity)
+	local rarityText = Rarity.Name(item.rarity)
 
-	local banner = Instance.new("Frame")
+	local banner = Theme.Panel(gui, if isGlobal then Theme.Colors.Gold else Theme.Colors.Panel)
 	banner.Name = if isGlobal then "GlobalBanner" else "ServerBanner"
 	banner.AnchorPoint = Vector2.new(0.5, 1)
 	banner.Position = UDim2.new(0.5, 0, 0, HIDDEN_Y) -- começa escondida acima da tela
-	banner.Size = UDim2.new(0.9, 0, 0, if isGlobal then 96 else 54)
-	banner.BackgroundColor3 = if isGlobal then Color3.fromRGB(255, 200, 50) else Color3.fromRGB(30, 30, 40)
-	banner.BackgroundTransparency = if isGlobal then 0 else 0.15
-	banner.Parent = gui
+	banner.Size = UDim2.new(0.9, 0, 0, if isGlobal then 112 else 58)
 
 	local sizeLimit = Instance.new("UISizeConstraint")
-	sizeLimit.MaxSize = Vector2.new(if isGlobal then 680 else 480, math.huge)
+	sizeLimit.MaxSize = Vector2.new(if isGlobal then 700 else 500, math.huge)
 	sizeLimit.Parent = banner
 
-	local corner = Instance.new("UICorner")
-	corner.CornerRadius = UDim.new(0, 12)
-	corner.Parent = banner
-
-	local border = Instance.new("UIStroke")
-	border.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-	border.Thickness = if isGlobal then 5 else 3
-	border.Color = rarityColor
-	border.Parent = banner
+	-- Borda pela raridade (por cima do contorno escuro padrão do painel).
+	local border = banner:FindFirstChildOfClass("UIStroke")
+	if border then
+		border.Color = rarityColor
+		border.Thickness = if isGlobal then 6 else 4
+	end
 
 	if isGlobal then
 		local shine = Instance.new("UIGradient")
-		shine.Color = ColorSequence.new(Color3.fromRGB(255, 235, 140), Color3.fromRGB(230, 150, 20))
+		shine.Color = ColorSequence.new(Theme.Colors.Gold:Lerp(Color3.new(1, 1, 1), 0.35), Theme.Colors.Gold)
 		shine.Rotation = 90
 		shine.Parent = banner
 	end
@@ -99,27 +86,32 @@ local function buildBanner(item: Announcement): Frame
 	layout.VerticalAlignment = Enum.VerticalAlignment.Center
 	layout.HorizontalAlignment = Enum.HorizontalAlignment.Center
 	layout.SortOrder = Enum.SortOrder.LayoutOrder
+	layout.Padding = UDim.new(0, 2)
 	layout.Parent = content
 
-	local rarityText = Rarity.Name(item.rarity)
 	if isGlobal then
-		makeLabel(content, "🏆 DESCOBERTA MUNDIAL 🏆", 16, Color3.fromRGB(120, 60, 0), Enum.Font.GothamBlack).LayoutOrder = 1
-		makeLabel(
-			content,
-			`{item.playerName} foi o PRIMEIRO do mundo a criar {item.heroName}!`,
-			24,
-			Color3.new(1, 1, 1),
-			Enum.Font.GothamBlack
-		).LayoutOrder = 2
-		makeLabel(content, rarityText, 16, rarityColor, Enum.Font.GothamBold).LayoutOrder = 3
+		local headline = Theme.Title(content, "🏆 Descoberta mundial! 🏆", 30, Theme.Colors.Text)
+		headline.LayoutOrder = 1
+		headline.Size = UDim2.new(1, 0, 0, 36)
+
+		local message = Theme.Text(content, "", 20, Theme.Colors.Dark)
+		message.LayoutOrder = 2
+		message.Size = UDim2.new(1, 0, 0, 26)
+		message.RichText = true
+		message.Text = `{escape(item.playerName)} foi o PRIMEIRO do mundo a criar <b>{escape(item.heroName)}</b>!`
+
+		local rarityLabel = Theme.Title(content, rarityText, 18, rarityColor)
+		rarityLabel.LayoutOrder = 3
+		rarityLabel.Size = UDim2.new(1, 0, 0, 22)
 	else
-		makeLabel(
-			content,
-			`{item.playerName} descobriu {item.heroName} ({rarityText}) neste servidor!`,
-			18,
-			Color3.fromRGB(255, 215, 90),
-			Enum.Font.GothamBold
-		).LayoutOrder = 1
+		local message = Theme.Text(content, "", 18, Theme.Colors.Text)
+		message.LayoutOrder = 1
+		message.Size = UDim2.new(1, 0, 1, 0)
+		message.RichText = true
+		local who = colored(item.playerName, Theme.Colors.TextSecondary)
+		local hero = colored(item.heroName, Theme.Colors.Gold)
+		local rarityPart = colored(rarityText, rarityColor)
+		message.Text = `{who} descobriu {hero} ({rarityPart}) neste servidor!`
 	end
 
 	return banner

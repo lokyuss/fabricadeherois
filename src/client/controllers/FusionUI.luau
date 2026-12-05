@@ -1,76 +1,53 @@
 --!strict
 -- Tela do Fusionador: escolher 2 ou 3 itens (poderes ou heróis) e pedir a fusão. Fase 2.
--- Abre pelo botão "Fusionador" na lateral esquerda (por enquanto; depois vira um ponto no mapa).
+-- Abre pelo botão "Fusionador" na lateral esquerda da HUD (por enquanto; depois vira um ponto no mapa).
 -- O cliente só pede: quem decide o resultado, cobra a taxa e entrega o herói é o servidor.
+-- O resultado chega pelo Remote FuseResult (contrato no plano da dupla).
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Powers = require(ReplicatedStorage.Shared.data.Powers)
+local FlyToHud = require(script.Parent.Parent.FlyToHud)
 local Format = require(script.Parent.Parent.Format)
 local FusionFee = require(script.Parent.Parent.FusionFee)
 local HeroInfo = require(script.Parent.Parent.HeroInfo)
 local PlayerState = require(script.Parent.Parent.PlayerState)
 local Rarity = require(script.Parent.Parent.Rarity)
 local ServerApi = require(script.Parent.Parent.ServerApi)
+local Theme = require(script.Parent.Parent.Theme)
 
 local MAX_SLOTS = 3
 local MIN_INGREDIENTS = 2
 local RESULT_TIMEOUT = 5 -- segundos esperando a resposta antes de liberar o botão de novo
-
-local DARK = Color3.fromRGB(25, 25, 35)
-local PANEL = Color3.fromRGB(45, 45, 60)
-local BUTTON_ON = Color3.fromRGB(160, 80, 230)
-local BUTTON_OFF = Color3.fromRGB(110, 110, 110)
-local POWER_COLOR = Color3.fromRGB(255, 220, 70)
+local ERROR_COLOR = Rarity.Colors.Mitico
 
 type Item = { id: string, name: string, owned: number, isHero: boolean }
 
 local FusionUI = {}
 
 local window: ScreenGui
-local slotButtons: { TextButton } = {}
+local panel: Frame
+local slotButtons: { Theme.Button } = {}
 local itemsFrame: ScrollingFrame
+local itemButtons: { Frame } = {}
 local feeLabel: TextLabel
 local statusLabel: TextLabel
-local fuseButton: TextButton
+local fuseButton: Theme.Button
 local selected: { string } = {}
 local waitingId = 0 -- muda a cada pedido; 0 = não está esperando resposta
-
-local function corner(parent: Instance, radius: number)
-	local c = Instance.new("UICorner")
-	c.CornerRadius = UDim.new(0, radius)
-	c.Parent = parent
-end
-
-local function newButton(parent: Instance, text: string, color: Color3): TextButton
-	local button = Instance.new("TextButton")
-	button.BackgroundColor3 = color
-	button.Font = Enum.Font.GothamBold
-	button.TextSize = 18
-	button.TextColor3 = Color3.new(1, 1, 1)
-	button.TextWrapped = true
-	button.Text = text
-	button.Parent = parent
-	corner(button, 8)
-	return button
-end
-
-local function newLabel(parent: Instance, text: string, size: number): TextLabel
-	local label = Instance.new("TextLabel")
-	label.BackgroundTransparency = 1
-	label.Font = Enum.Font.GothamBold
-	label.TextSize = size
-	label.TextColor3 = Color3.new(1, 1, 1)
-	label.TextWrapped = true
-	label.Text = text
-	label.Parent = parent
-	return label
-end
 
 local function displayName(id: string): string
 	local power = Powers[id]
 	return if power then power.name else HeroInfo.GetName(id)
+end
+
+local function iconFor(id: string): string
+	return if Powers[id] then Theme.PowerIcon(id) else "🦸"
+end
+
+local function colorFor(id: string): Color3
+	return if Powers[id] then Theme.Colors.Energy else Rarity.Color(HeroInfo.GetRarity(id))
 end
 
 -- Poderes (pela ordem de preço) e depois heróis (por nome) que o jogador tem.
@@ -138,50 +115,62 @@ local function trimSelection()
 	selected = kept
 end
 
+local function setStatus(text: string, color: Color3?)
+	statusLabel.Text = text
+	statusLabel.TextColor3 = color or Theme.Colors.Text
+end
+
 local refresh: () -> ()
 
 local function refreshSlots()
 	for index, slot in slotButtons do
 		local id = selected[index]
+		local stroke = slot.Frame:FindFirstChildOfClass("UIStroke")
 		if id then
-			local rarity = HeroInfo.GetRarity(id)
-			slot.Text = displayName(id) .. "\n(tocar para tirar)"
-			slot.TextColor3 = if Powers[id] then POWER_COLOR else Rarity.Color(rarity)
-			slot.BackgroundColor3 = PANEL
+			slot.SetText(`{iconFor(id)}\n{displayName(id)}`)
+			slot.SetColor(Theme.Colors.Panel)
+			if stroke then
+				stroke.Color = colorFor(id)
+			end
 		else
-			slot.Text = "vazio"
-			slot.TextColor3 = Color3.fromRGB(150, 150, 160)
-			slot.BackgroundColor3 = DARK
+			slot.SetText("+")
+			slot.SetColor(Theme.Colors.Dark)
+			if stroke then
+				stroke.Color = Theme.Colors.Gold
+			end
 		end
 	end
 end
 
 local function refreshItems()
-	for _, child in itemsFrame:GetChildren() do
-		if child:IsA("GuiButton") then
-			child:Destroy()
-		end
+	for _, frame in itemButtons do
+		frame:Destroy()
 	end
+	table.clear(itemButtons)
+
 	local items = ownedItems()
-	if #items == 0 then
-		statusLabel.Text = "Você ainda não tem poderes. Compre na loja da zona 1!"
+	if #items == 0 and waitingId == 0 then
+		setStatus("Você ainda não tem poderes. Compre na loja!", Theme.Colors.TextSecondary)
 	end
 	for order, item in items do
 		local free = item.owned - countSelected(item.id)
-		local button = newButton(itemsFrame, `{item.name}\nx{Format.Number(free)}`, PANEL)
-		button.LayoutOrder = order
-		button.TextSize = 15
-		button.TextColor3 = if item.isHero then Rarity.Color(HeroInfo.GetRarity(item.id)) else POWER_COLOR
-		local canAdd = free > 0 and #selected < MAX_SLOTS
-		button.AutoButtonColor = canAdd
-		button.BackgroundTransparency = if canAdd then 0 else 0.5
+		local button = Theme.Button(itemsFrame, `{iconFor(item.id)} {item.name}\nx{Format.Number(free)}`, Theme.Colors.Panel)
+		button.Frame.LayoutOrder = order
+		button.Face.TextSize = 15
+		Theme.Stroke(button.Frame, colorFor(item.id), 2)
+		button.SetEnabled(free > 0 and #selected < MAX_SLOTS and waitingId == 0)
 		button.Activated:Connect(function()
 			if waitingId ~= 0 or #selected >= MAX_SLOTS or item.owned - countSelected(item.id) <= 0 then
 				return
 			end
 			table.insert(selected, item.id)
 			refresh()
+			local slot = slotButtons[#selected]
+			if slot then
+				Theme.Pop(slot.Frame, 0.12)
+			end
 		end)
+		table.insert(itemButtons, button.Frame)
 	end
 end
 
@@ -190,19 +179,20 @@ local function refreshFuseButton()
 	local fee = FusionFee.For(selected, HeroInfo.GetRarity)
 	if #selected < MIN_INGREDIENTS then
 		feeLabel.Text = `Escolha {MIN_INGREDIENTS} ou {MAX_SLOTS} itens`
+		feeLabel.TextColor3 = Theme.Colors.TextSecondary
 	elseif fee then
-		feeLabel.Text = `Taxa: {Format.Number(fee)} Energia`
+		feeLabel.Text = `Taxa: {Theme.Icons.Energy} {Format.Number(fee)}`
+		feeLabel.TextColor3 = Theme.Colors.Energy
 	else
 		feeLabel.Text = "Taxa: o servidor calcula (herói de raridade desconhecida)"
+		feeLabel.TextColor3 = Theme.Colors.TextSecondary
 	end
 
 	local enoughEnergy = fee == nil or (data ~= nil and data.energy >= fee)
-	local canFuse = waitingId == 0 and #selected >= MIN_INGREDIENTS and enoughEnergy
-	fuseButton.Text = if waitingId ~= 0 then "Fundindo..." else "Fundir"
-	fuseButton.BackgroundColor3 = if canFuse then BUTTON_ON else BUTTON_OFF
-	fuseButton.AutoButtonColor = canFuse
+	fuseButton.SetText(if waitingId ~= 0 then "Fundindo..." else "Fundir!")
+	fuseButton.SetEnabled(waitingId == 0 and #selected >= MIN_INGREDIENTS and enoughEnergy)
 	if #selected >= MIN_INGREDIENTS and not enoughEnergy and waitingId == 0 then
-		statusLabel.Text = "Energia insuficiente para a taxa."
+		setStatus("Energia insuficiente para a taxa.", ERROR_COLOR)
 	end
 end
 
@@ -213,11 +203,6 @@ refresh = function()
 	refreshFuseButton()
 end
 
-local function setStatus(text: string, color: Color3?)
-	statusLabel.Text = text
-	statusLabel.TextColor3 = color or Color3.new(1, 1, 1)
-end
-
 local function onFuseClicked()
 	if waitingId ~= 0 or #selected < MIN_INGREDIENTS then
 		return
@@ -225,26 +210,26 @@ local function onFuseClicked()
 	local data = PlayerState.Get()
 	local fee = FusionFee.For(selected, HeroInfo.GetRarity)
 	if fee and (data == nil or data.energy < fee) then
-		return -- botão cinza
+		return
 	end
 
 	waitingId += 1
 	local myId = waitingId
-	setStatus("Fundindo...")
+	setStatus("Fundindo...", Theme.Colors.TextSecondary)
 	ServerApi.Fuse(table.clone(selected))
-	refreshFuseButton()
+	refresh()
 
 	-- Se a resposta não chegar (servidor fora do ar), libera o botão de novo.
 	task.delay(RESULT_TIMEOUT, function()
 		if waitingId == myId then
 			waitingId = 0
-			setStatus("O servidor não respondeu. Tente de novo.", Color3.fromRGB(255, 120, 120))
+			setStatus("O servidor não respondeu. Tente de novo.", ERROR_COLOR)
 			refresh()
 		end
 	end)
 end
 
--- Mostra o resultado que o servidor mandou pelo Remote FuseResult (contrato no plano da dupla).
+-- Mostra o resultado que o servidor mandou pelo Remote FuseResult.
 local function onFuseResult(result: any)
 	waitingId = 0
 	local feeText = if type(result.fee) == "number" then `Taxa: {Format.Number(result.fee)} Energia.` else ""
@@ -257,6 +242,7 @@ local function onFuseResult(result: any)
 		else
 			setStatus(`Você criou mais um {name} ({Rarity.Name(rarity)}), que já tinha. {feeText}`, Rarity.Color(rarity))
 		end
+		Theme.Pop(panel, 0.06)
 		table.clear(selected)
 	elseif result.reason == "invalid" then
 		-- A taxa é cobrada mesmo assim; o servidor devolve parte dos ingredientes (refunded).
@@ -269,13 +255,13 @@ local function onFuseResult(result: any)
 			end
 		end
 		local backText = if #back > 0 then ` Voltou: {table.concat(back, ", ")}.` else ""
-		setStatus(`Nada aconteceu... {feeText}{backText}`, Color3.fromRGB(255, 180, 90))
+		setStatus(`Nada aconteceu... {feeText}{backText}`, Theme.Colors.Gold)
 		table.clear(selected)
 	elseif result.reason == "noEnergy" then
 		-- Nada foi gasto: a seleção fica para tentar de novo.
-		setStatus(`Energia insuficiente. {feeText}`, Color3.fromRGB(255, 120, 120))
+		setStatus(`Energia insuficiente. {feeText}`, ERROR_COLOR)
 	else
-		setStatus("Você não tem esses itens.", Color3.fromRGB(255, 120, 120))
+		setStatus("Você não tem esses itens.", ERROR_COLOR)
 		table.clear(selected)
 	end
 	refresh()
@@ -286,6 +272,7 @@ local function setOpen(open: boolean)
 	if open then
 		setStatus("")
 		refresh()
+		Theme.Pop(panel, 0.08)
 	end
 end
 
@@ -295,13 +282,15 @@ local function buildOpenButton(playerGui: Instance)
 	gui.ResetOnSpawn = false
 	gui.Parent = playerGui
 
-	local button = newButton(gui, "🧪 Fusionador", BUTTON_ON)
-	button.AnchorPoint = Vector2.new(0, 0.5)
-	button.Position = UDim2.new(0, 12, 0.5, 0)
-	button.Size = UDim2.fromOffset(150, 44)
+	local button = Theme.Button(gui, `{Theme.Icons.Fusion} Fusionador`, Theme.Colors.Gold)
+	button.Frame.AnchorPoint = Vector2.new(0, 0.5)
+	button.Frame.Position = UDim2.new(0, 12, 0.5, 0)
+	button.Frame.Size = UDim2.fromOffset(170, 52)
 	button.Activated:Connect(function()
 		setOpen(not window.Enabled)
 	end)
+	-- Os poderes comprados na loja voam até aqui.
+	FlyToHud.RegisterTarget("Powers", button.Frame)
 end
 
 local function buildWindow(playerGui: Instance)
@@ -311,28 +300,24 @@ local function buildWindow(playerGui: Instance)
 	window.Enabled = false
 	window.Parent = playerGui
 
-	local frame = Instance.new("Frame")
-	frame.AnchorPoint = Vector2.new(0.5, 0.5)
-	frame.Position = UDim2.fromScale(0.5, 0.5)
-	frame.Size = UDim2.fromScale(0.92, 0.85)
-	frame.BackgroundColor3 = DARK
-	frame.Parent = window
-	corner(frame, 12)
+	panel = Theme.Panel(window)
+	panel.AnchorPoint = Vector2.new(0.5, 0.5)
+	panel.Position = UDim2.fromScale(0.5, 0.5)
+	panel.Size = UDim2.fromScale(0.92, 0.85)
 
 	local limit = Instance.new("UISizeConstraint")
-	limit.MaxSize = Vector2.new(480, 430)
-	limit.Parent = frame
+	limit.MaxSize = Vector2.new(500, 460)
+	limit.Parent = panel
 
-	local title = newLabel(frame, "Fusionador", 24)
-	title.Font = Enum.Font.GothamBlack
+	local title = Theme.Title(panel, "Fusionador", 32, Theme.Colors.Gold)
 	title.TextXAlignment = Enum.TextXAlignment.Left
-	title.Position = UDim2.fromOffset(16, 8)
-	title.Size = UDim2.new(1, -70, 0, 32)
+	title.Position = UDim2.fromOffset(18, 10)
+	title.Size = UDim2.new(1, -80, 0, 40)
 
-	local close = newButton(frame, "X", Color3.fromRGB(200, 70, 70))
-	close.AnchorPoint = Vector2.new(1, 0)
-	close.Position = UDim2.new(1, -10, 0, 8)
-	close.Size = UDim2.fromOffset(36, 36)
+	local close = Theme.Button(panel, "X", Theme.Colors.Dark)
+	close.Frame.AnchorPoint = Vector2.new(1, 0)
+	close.Frame.Position = UDim2.new(1, -12, 0, 10)
+	close.Frame.Size = UDim2.fromOffset(42, 42)
 	close.Activated:Connect(function()
 		setOpen(false)
 	end)
@@ -340,27 +325,23 @@ local function buildWindow(playerGui: Instance)
 	-- Os 3 espaços dos ingredientes.
 	local slots = Instance.new("Frame")
 	slots.BackgroundTransparency = 1
-	slots.Position = UDim2.fromOffset(12, 48)
-	slots.Size = UDim2.new(1, -24, 0, 56)
-	slots.Parent = frame
+	slots.Position = UDim2.fromOffset(14, 58)
+	slots.Size = UDim2.new(1, -28, 0, 64)
+	slots.Parent = panel
 
 	local slotsLayout = Instance.new("UIListLayout")
 	slotsLayout.FillDirection = Enum.FillDirection.Horizontal
 	slotsLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center
-	slotsLayout.Padding = UDim.new(0, 8)
+	slotsLayout.Padding = UDim.new(0, 10)
 	slotsLayout.SortOrder = Enum.SortOrder.LayoutOrder
 	slotsLayout.Parent = slots
 
 	for index = 1, MAX_SLOTS do
-		local slot = newButton(slots, "vazio", DARK)
-		slot.LayoutOrder = index
-		slot.Size = UDim2.new(1 / MAX_SLOTS, -6, 1, 0)
-		slot.TextSize = 15
-		local stroke = Instance.new("UIStroke")
-		stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-		stroke.Color = Color3.fromRGB(160, 80, 230)
-		stroke.Thickness = 2
-		stroke.Parent = slot
+		local slot = Theme.Button(slots, "+", Theme.Colors.Dark)
+		slot.Frame.LayoutOrder = index
+		slot.Frame.Size = UDim2.new(1 / MAX_SLOTS, -7, 1, 0)
+		slot.Face.TextSize = 16
+		Theme.Stroke(slot.Frame, Theme.Colors.Gold, 2)
 		slot.Activated:Connect(function()
 			if waitingId == 0 and selected[index] then
 				table.remove(selected, index)
@@ -370,44 +351,45 @@ local function buildWindow(playerGui: Instance)
 		slotButtons[index] = slot
 	end
 
-	feeLabel = newLabel(frame, "", 15)
-	feeLabel.Font = Enum.Font.Gotham
-	feeLabel.Position = UDim2.fromOffset(12, 110)
-	feeLabel.Size = UDim2.new(1, -24, 0, 20)
+	feeLabel = Theme.Text(panel, "", 16, Theme.Colors.TextSecondary)
+	feeLabel.Position = UDim2.fromOffset(14, 128)
+	feeLabel.Size = UDim2.new(1, -28, 0, 22)
 
 	itemsFrame = Instance.new("ScrollingFrame")
-	itemsFrame.Position = UDim2.fromOffset(12, 136)
-	itemsFrame.Size = UDim2.new(1, -24, 1, -136 - 92)
-	itemsFrame.BackgroundColor3 = Color3.fromRGB(35, 35, 48)
+	itemsFrame.Position = UDim2.fromOffset(14, 156)
+	itemsFrame.Size = UDim2.new(1, -28, 1, -156 - 104)
+	itemsFrame.BackgroundColor3 = Theme.Colors.Dark
 	itemsFrame.BorderSizePixel = 0
 	itemsFrame.ScrollBarThickness = 6
+	itemsFrame.ScrollBarImageColor3 = Theme.Colors.TextSecondary
 	itemsFrame.AutomaticCanvasSize = Enum.AutomaticSize.Y
 	itemsFrame.CanvasSize = UDim2.new()
-	itemsFrame.Parent = frame
-	corner(itemsFrame, 8)
+	itemsFrame.Parent = panel
+	Theme.Corner(itemsFrame)
 
 	local padding = Instance.new("UIPadding")
-	padding.PaddingTop = UDim.new(0, 6)
-	padding.PaddingLeft = UDim.new(0, 6)
-	padding.PaddingRight = UDim.new(0, 6)
-	padding.PaddingBottom = UDim.new(0, 6)
+	padding.PaddingTop = UDim.new(0, 8)
+	padding.PaddingLeft = UDim.new(0, 8)
+	padding.PaddingRight = UDim.new(0, 8)
+	padding.PaddingBottom = UDim.new(0, 8)
 	padding.Parent = itemsFrame
 
 	local grid = Instance.new("UIGridLayout")
-	grid.CellSize = UDim2.fromOffset(104, 50)
-	grid.CellPadding = UDim2.fromOffset(6, 6)
+	grid.CellSize = UDim2.fromOffset(108, 58)
+	grid.CellPadding = UDim2.fromOffset(8, 8)
 	grid.SortOrder = Enum.SortOrder.LayoutOrder
 	grid.Parent = itemsFrame
 
-	statusLabel = newLabel(frame, "", 15)
+	statusLabel = Theme.Text(panel, "", 16)
 	statusLabel.AnchorPoint = Vector2.new(0, 1)
-	statusLabel.Position = UDim2.new(0, 12, 1, -54)
-	statusLabel.Size = UDim2.new(1, -24, 0, 34)
+	statusLabel.Position = UDim2.new(0, 14, 1, -66)
+	statusLabel.Size = UDim2.new(1, -28, 0, 36)
 
-	local clear = newButton(frame, "Limpar", Color3.fromRGB(80, 80, 95))
-	clear.AnchorPoint = Vector2.new(0, 1)
-	clear.Position = UDim2.new(0, 12, 1, -10)
-	clear.Size = UDim2.new(0.35, -12, 0, 40)
+	local clear = Theme.Button(panel, "Limpar", Theme.Colors.Panel)
+	clear.Frame.AnchorPoint = Vector2.new(0, 1)
+	clear.Frame.Position = UDim2.new(0, 14, 1, -12)
+	clear.Frame.Size = UDim2.new(0.35, -14, 0, 50)
+	Theme.Stroke(clear.Frame, Theme.Colors.TextSecondary, 2)
 	clear.Activated:Connect(function()
 		if waitingId == 0 then
 			table.clear(selected)
@@ -416,11 +398,11 @@ local function buildWindow(playerGui: Instance)
 		end
 	end)
 
-	fuseButton = newButton(frame, "Fundir", BUTTON_ON)
-	fuseButton.AnchorPoint = Vector2.new(1, 1)
-	fuseButton.Position = UDim2.new(1, -12, 1, -10)
-	fuseButton.Size = UDim2.new(0.65, -12, 0, 40)
-	fuseButton.TextSize = 20
+	fuseButton = Theme.Button(panel, "Fundir!", Theme.Colors.Gold)
+	fuseButton.Frame.AnchorPoint = Vector2.new(1, 1)
+	fuseButton.Frame.Position = UDim2.new(1, -14, 1, -12)
+	fuseButton.Frame.Size = UDim2.new(0.65, -14, 0, 50)
+	fuseButton.Face.TextSize = 24
 	fuseButton.Activated:Connect(onFuseClicked)
 end
 

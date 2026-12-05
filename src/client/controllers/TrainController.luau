@@ -1,17 +1,22 @@
 --!strict
 -- Ponto de treino da zona 1 (Workspace > Zona1 > TrainPoint). Fase 1.
--- Clicar (ou tocar, no celular) pede um treino ao servidor. O "+N" que sobe mostra
+-- Clicar (ou tocar, no celular) pede um treino ao servidor. O "+N" que salta mostra
 -- quanto de Energia o servidor realmente deu (diferença que voltou), não um valor fixo.
+--
+-- Efeitos "suculentos" (só visuais, não mudam o ganho): faísca e partículas no TrainPoint,
+-- tremida leve da câmera, som que sobe de tom com o combo e "COMBO xN!" nos cliques seguidos.
 
 local Players = game:GetService("Players")
-local SoundService = game:GetService("SoundService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local SoundService = game:GetService("SoundService")
 local TweenService = game:GetService("TweenService")
 
 local Config = require(ReplicatedStorage.Shared.data.Config)
+local Format = require(script.Parent.Parent.Format)
 local PlayerState = require(script.Parent.Parent.PlayerState)
 local ServerApi = require(script.Parent.Parent.ServerApi)
-local Format = require(script.Parent.Parent.Format)
+local Theme = require(script.Parent.Parent.Theme)
 
 -- Som provisório que já vem no Roblox. Para trocar, coloque aqui o id do som novo (rbxassetid://...).
 local CLICK_SOUND_ID = "rbxasset://sounds/clickfast.wav"
@@ -19,31 +24,62 @@ local CLICK_SOUND_ID = "rbxasset://sounds/clickfast.wav"
 local MAP_WAIT_SECONDS = 10 -- quanto esperar o mapa carregar antes de avisar
 local POPUP_WINDOW = 1.5 -- segundos depois de um clique em que a Energia que subir vira "+N"
 
+local COMBO_WINDOW = 0.6 -- segundos entre cliques para o combo continuar
+local COMBO_STEP = 5 -- mostra o combo a cada 5 cliques (x5, x10, x15...)
+local COMBO_MAX_TEXT = 96 -- tamanho máximo do texto do combo
+
+local SHAKE_SECONDS = 0.12 -- tremida da câmera: bem curta
+local SHAKE_STRENGTH = 0.08 -- studs: bem sutil
+local SHAKE_BIND_NAME = "TrainCameraShake"
+
 local TrainController = {}
 
 local clickSound: Sound
 local effectsGui: ScreenGui
+local comboLabel: TextLabel
 local trainPoint: BasePart? = nil
-local emitter: ParticleEmitter? = nil
+local burst: ParticleEmitter? = nil
+local sparks: ParticleEmitter? = nil
 local clickConnection: RBXScriptConnection? = nil
 local lastClickAt = -math.huge
+local combo = 0
+local comboToken = 0 -- muda a cada "xN" mostrado
+local shakeUntil = 0
+local shaking = false
 
-local function createEmitter(part: BasePart): ParticleEmitter
+local function createEffects(part: BasePart)
 	local attachment = Instance.new("Attachment")
 	attachment.Name = "TrainEffect"
 	attachment.Position = Vector3.new(0, part.Size.Y / 2, 0)
 	attachment.Parent = part
 
-	local particles = Instance.new("ParticleEmitter")
-	particles.Enabled = false
-	particles.Color = ColorSequence.new(Color3.fromRGB(255, 230, 90))
-	particles.LightEmission = 1
-	particles.Lifetime = NumberRange.new(0.3, 0.6)
-	particles.Speed = NumberRange.new(6, 10)
-	particles.SpreadAngle = Vector2.new(180, 180)
-	particles.Size = NumberSequence.new(0.4, 0)
-	particles.Parent = attachment
-	return particles
+	-- Bolinhas de Energia (ciano) espalhando.
+	local orbs = Instance.new("ParticleEmitter")
+	orbs.Enabled = false
+	orbs.Color = ColorSequence.new(Theme.Colors.Energy, Theme.Colors.Text)
+	orbs.LightEmission = 1
+	orbs.Lifetime = NumberRange.new(0.35, 0.6)
+	orbs.Speed = NumberRange.new(7, 12)
+	orbs.Drag = 4
+	orbs.SpreadAngle = Vector2.new(180, 180)
+	orbs.Size = NumberSequence.new(0.5, 0)
+	orbs.Parent = attachment
+	burst = orbs
+
+	-- Faíscas rápidas e finas (ouro), que caem um pouco.
+	local spark = Instance.new("ParticleEmitter")
+	spark.Enabled = false
+	spark.Color = ColorSequence.new(Theme.Colors.Gold, Theme.Colors.Text)
+	spark.LightEmission = 1
+	spark.Lifetime = NumberRange.new(0.15, 0.3)
+	spark.Speed = NumberRange.new(18, 28)
+	spark.SpreadAngle = Vector2.new(70, 70)
+	spark.EmissionDirection = Enum.NormalId.Top
+	spark.Acceleration = Vector3.new(0, -40, 0)
+	spark.Size = NumberSequence.new(0.18, 0)
+	spark.Squash = NumberSequence.new(-2) -- esticadas, como risco de faísca
+	spark.Parent = attachment
+	sparks = spark
 end
 
 local function showPopup(amount: number)
@@ -52,42 +88,99 @@ local function showPopup(amount: number)
 		return
 	end
 
+	local startOffset = Vector3.new(math.random(-15, 15) / 10, part.Size.Y / 2 + 1.5, 0)
 	local billboard = Instance.new("BillboardGui")
 	billboard.Adornee = part
 	billboard.AlwaysOnTop = true
-	billboard.Size = UDim2.fromOffset(140, 50)
-	billboard.StudsOffset = Vector3.new(math.random(-15, 15) / 10, part.Size.Y / 2 + 1.5, 0)
+	billboard.Size = UDim2.fromOffset(200, 80)
+	billboard.StudsOffset = startOffset
 	billboard.Parent = effectsGui
 
-	local label = Instance.new("TextLabel")
+	local label = Theme.Title(billboard, `+{Format.Number(amount)}`, 44, Theme.Colors.Energy)
 	label.Size = UDim2.fromScale(1, 1)
-	label.BackgroundTransparency = 1
-	label.Font = Enum.Font.GothamBlack
-	label.TextSize = 32
-	label.TextColor3 = Color3.fromRGB(255, 220, 70)
-	label.Text = `+{Format.Number(amount)}`
-	label.Parent = billboard
+	local stroke = label:FindFirstChildOfClass("UIStroke") :: UIStroke
 
-	local stroke = Instance.new("UIStroke")
-	stroke.Thickness = 2
-	stroke.Parent = label
+	local scale = Instance.new("UIScale")
+	scale.Scale = 0.4
+	scale.Parent = label
 
-	local info = TweenInfo.new(0.8, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
-	TweenService:Create(billboard, info, { StudsOffset = billboard.StudsOffset + Vector3.new(0, 3, 0) }):Play()
-	TweenService:Create(label, info, { TextTransparency = 1 }):Play()
-	local fade = TweenService:Create(stroke, info, { Transparency = 1 })
+	-- Salta (cresce passando do tamanho), sobe e some.
+	TweenService:Create(scale, TweenInfo.new(0.25, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
+	local rise = TweenInfo.new(0.9, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+	TweenService:Create(billboard, rise, { StudsOffset = startOffset + Vector3.new(0, 3.5, 0) }):Play()
+	local fadeInfo = TweenInfo.new(0.35, Enum.EasingStyle.Quad, Enum.EasingDirection.In, 0, false, 0.55)
+	TweenService:Create(label, fadeInfo, { TextTransparency = 1 }):Play()
+	local fade = TweenService:Create(stroke, fadeInfo, { Transparency = 1 })
 	fade.Completed:Connect(function()
 		billboard:Destroy()
 	end)
 	fade:Play()
 end
 
-local function onClick()
-	lastClickAt = os.clock()
-	clickSound:Play()
-	if emitter then
-		emitter:Emit(12)
+local function showCombo(count: number)
+	comboLabel.Text = if count == COMBO_STEP then `COMBO x{count}!` else `x{count}!`
+	comboLabel.TextSize = math.min(40 + count * 2, COMBO_MAX_TEXT)
+	comboLabel.Rotation = math.random(-8, 8)
+	comboLabel.TextTransparency = 0
+	local stroke = comboLabel:FindFirstChildOfClass("UIStroke")
+	if stroke then
+		stroke.Transparency = 0
 	end
+	Theme.Pop(comboLabel, 0.5)
+
+	-- Some depois de um tempo, a menos que outro "xN" tenha aparecido nesse meio-tempo.
+	comboToken += 1
+	local myToken = comboToken
+	task.delay(0.8, function()
+		if comboToken == myToken then
+			local fadeInfo = TweenInfo.new(0.3)
+			TweenService:Create(comboLabel, fadeInfo, { TextTransparency = 1 }):Play()
+			if stroke then
+				TweenService:Create(stroke, fadeInfo, { Transparency = 1 }):Play()
+			end
+		end
+	end)
+end
+
+-- Tremida leve: desloca a câmera depois que o script da câmera a posiciona, por poucos quadros.
+local function shakeCamera()
+	shakeUntil = os.clock() + SHAKE_SECONDS
+	if shaking then
+		return
+	end
+	shaking = true
+	RunService:BindToRenderStep(SHAKE_BIND_NAME, Enum.RenderPriority.Camera.Value + 1, function()
+		local camera = workspace.CurrentCamera
+		local remaining = shakeUntil - os.clock()
+		if remaining <= 0 or camera == nil then
+			RunService:UnbindFromRenderStep(SHAKE_BIND_NAME)
+			shaking = false
+			return
+		end
+		local strength = SHAKE_STRENGTH * (remaining / SHAKE_SECONDS)
+		local offset = Vector3.new(math.random() - 0.5, math.random() - 0.5, 0) * 2 * strength
+		camera.CFrame = camera.CFrame * CFrame.new(offset)
+	end)
+end
+
+local function onClick()
+	local now = os.clock()
+	combo = if now - lastClickAt <= COMBO_WINDOW then combo + 1 else 1
+	lastClickAt = now
+
+	clickSound.PlaybackSpeed = 1 + math.min(combo, 20) * 0.02
+	clickSound:Play()
+	if burst then
+		burst:Emit(14)
+	end
+	if sparks then
+		sparks:Emit(8)
+	end
+	shakeCamera()
+	if combo % COMBO_STEP == 0 then
+		showCombo(combo)
+	end
+
 	ServerApi.Train()
 end
 
@@ -115,7 +208,7 @@ local function bindTrainPoint(instance: Instance)
 		clickConnection:Disconnect()
 	end
 	trainPoint = part
-	emitter = createEmitter(part)
+	createEffects(part)
 	clickConnection = detector.MouseClick:Connect(onClick)
 end
 
@@ -135,11 +228,22 @@ function TrainController.Init()
 	clickSound.Volume = 0.5
 	clickSound.Parent = SoundService
 
-	local folder = Instance.new("ScreenGui") -- guarda os "+N"; sobrevive ao renascer
-	folder.ResetOnSpawn = false
-	folder.Name = "TrainEffects"
-	folder.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
-	effectsGui = folder
+	local gui = Instance.new("ScreenGui") -- guarda os "+N" e o combo; sobrevive ao renascer
+	gui.Name = "TrainEffects"
+	gui.ResetOnSpawn = false
+	gui.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
+	effectsGui = gui
+
+	comboLabel = Theme.Title(gui, "", 48, Theme.Colors.Gold)
+	comboLabel.Name = "Combo"
+	comboLabel.AnchorPoint = Vector2.new(0.5, 0.5)
+	comboLabel.Position = UDim2.fromScale(0.5, 0.3)
+	comboLabel.Size = UDim2.fromOffset(400, 110)
+	comboLabel.TextTransparency = 1
+	local stroke = comboLabel:FindFirstChildOfClass("UIStroke")
+	if stroke then
+		stroke.Transparency = 1
+	end
 end
 
 function TrainController.Start()
