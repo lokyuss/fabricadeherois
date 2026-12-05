@@ -96,6 +96,9 @@ local function isMadrugada(): boolean
 end
 
 local function conditionMet(hero: Hero, data: ProfileData): boolean
+	if (hero.batch or 1) > Config.ActiveHeroBatch then
+		return false -- lote ainda não lançado
+	end
 	if hero.side ~= nil and data.side ~= hero.side then
 		return false
 	end

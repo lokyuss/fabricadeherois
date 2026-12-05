@@ -74,7 +74,7 @@ Os dois trabalham ao mesmo tempo sem esperar um pelo outro. O que liga as duas p
 | --- | --- |
 | Caminho do Herói ou do Vilão (regras e fusões exclusivas) | Davyd (feito: `heroi-vilao`) |
 | Visual de cada lado e telas de escolha | loky |
-| Novos heróis a cada 2 semanas (receitas e balanceamento) | Davyd |
+| Novos heróis a cada 2 semanas (receitas e balanceamento) | Davyd (lote 2 pronto: `herois-lote-2`, liga com `Config.ActiveHeroBatch = 2`) |
 | Modelos e efeitos dos novos heróis | loky |
 | Eventos de fim de semana | Os dois |
 
@@ -91,7 +91,7 @@ Os nomes ficam em `src/shared/Remotes.luau`. Os dados que cada um leva estão ab
 | `EquipHero` | cliente → servidor | `heroId: string`, `equip: boolean` |
 | `Rebirth` | cliente → servidor | nada. Custo: `Config.RebirthCost(rebirths)`; espaços de herói: `Config.HeroSlots(rebirths, temEspacoExtra)`, com `temEspacoExtra = table.find(passes, "EspacoExtra") ~= nil` (funções em `Config.luau`, a tela pode usar) |
 | `UnlockZone` | cliente → servidor | `zone: number` (sempre `maxZone + 1`). Custo: `Config.ZoneUnlockCost[zone]` |
-| `DataChanged` | servidor → cliente | perfil visível: `{ energy, gems, fragments, powers, heroes, equipped, rebirths, discoveries, maxZone, heroInfo }`. `maxZone` = maior zona aberta; `heroInfo` = `{ [heroId] = { name, rarity } }` só dos heróis que o jogador tem, já descobriu ou recebeu como dica. Também: `side` (`"Heroi"`, `"Vilao"` ou nil), `passes` (lista de game passes, ex.: `{ "EnergiaX2", "VIP" }`), `boostEndsAt` (`os.time()` em que o Boost 2x acaba; 0 ou passado = sem boost) e `hints` = `{ [heroId] = { ingredients = { ids }, condition? } }` (receitas reveladas por Dica) |
+| `DataChanged` | servidor → cliente | perfil visível: `{ energy, gems, fragments, powers, heroes, equipped, rebirths, discoveries, maxZone, heroInfo }`. `maxZone` = maior zona aberta; `heroInfo` = `{ [heroId] = { name, rarity } }` só dos heróis que o jogador tem, já descobriu ou recebeu como dica. Também: `side` (`"Heroi"`, `"Vilao"` ou nil), `heroCount = { total, byRarity = { [raridade] = n } }` (quantos heróis existem nos lotes lançados, para as silhuetas do Caderno; inclui os exclusivos dos dois lados), `passes` (lista de game passes, ex.: `{ "EnergiaX2", "VIP" }`), `boostEndsAt` (`os.time()` em que o Boost 2x acaba; 0 ou passado = sem boost) e `hints` = `{ [heroId] = { ingredients = { ids }, condition? } }` (receitas reveladas por Dica) |
 | `Discovery` | servidor → todos | `{ kind: "global" \| "server", heroId, heroName, rarity, playerName }` |
 | `InvasionState` | servidor → clientes | `{ state = "warning", startsAt }`, `{ state = "started", health, maxHealth, endsAt }`, `{ state = "health", health, maxHealth }` (até 4/s), `{ state = "ended", defeated, reward? }` com `reward = { energy, fragments, sombra, damage, top }` só para quem participou |
 | `AttackBoss` | cliente → servidor | nada. Vale só perto do chefão (`Config.BossAttackRange`) e durante a invasão |

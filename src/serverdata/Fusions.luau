@@ -22,6 +22,7 @@ export type Hero = {
 	rarity: Rarity,
 	condition: Condition?, -- se existir, a fusão só funciona nessa condição
 	side: Side?, -- se existir, só quem escolheu esse lado consegue fundir
+	batch: number?, -- lote de lançamento (nil = 1). Só vale com Config.ActiveHeroBatch >= batch
 }
 
 local Fusions = {}
@@ -93,6 +94,17 @@ add({ "Cristal", "GuardiaoSolar" }, { id = "CoracaoEstelar", name = "Coração E
 add({ "BrasaSombria", "Vento" }, { id = "SenhorDasCinzas", name = "Senhor das Cinzas", rarity = "Lendario", side = "Vilao" })
 add({ "Geleira", "Sombra" }, { id = "CarcereiroGlacial", name = "Carcereiro Glacial", rarity = "Epico", side = "Vilao" })
 add({ "LaminaFantasma", "SenhorDasCinzas" }, { id = "AbismoVivo", name = "Abismo Vivo", rarity = "Mitico", side = "Vilao" }) -- nível 3
+
+-- Lote 2 (8): pronto, mas só entra no jogo com Config.ActiveHeroBatch = 2.
+-- Enquanto o lote não está ativo, essas combinações se comportam como inválidas.
+add({ "Fogo", "Gelo", "Vento" }, { id = "CicloneTermico", name = "Ciclone Térmico", rarity = "Raro", batch = 2 })
+add({ "Nevasca", "Raio" }, { id = "TempestadePolar", name = "Tempestade Polar", rarity = "Raro", batch = 2 }) -- nível 2
+add({ "Incendio", "Terra" }, { id = "VulcaoErrante", name = "Vulcão Errante", rarity = "Raro", batch = 2 }) -- nível 2
+add({ "Granizo", "Metal" }, { id = "CouracaDeGranizo", name = "Couraça de Granizo", rarity = "Epico", batch = 2 }) -- nível 2
+add({ "Metal", "Terremoto" }, { id = "PunhoSismico", name = "Punho Sísmico", rarity = "Epico", batch = 2 }) -- nível 2
+add({ "Luz", "Tormenta" }, { id = "PrismaDaTormenta", name = "Prisma da Tormenta", rarity = "Epico", batch = 2 }) -- nível 3
+add({ "Obsidiana", "Raio" }, { id = "LancaDeObsidiana", name = "Lança de Obsidiana", rarity = "Lendario", batch = 2 }) -- nível 3
+add({ "Sombra", "TitaMagnetico" }, { id = "TitaSombrio", name = "Titã Sombrio", rarity = "Mitico", condition = "Invasao", batch = 2 }) -- nível 2
 
 Fusions.Recipes = recipes
 

@@ -114,6 +114,9 @@ local function pickHint(player: Player): string?
 			continue
 		end
 		local hero = Fusions.HeroesById[heroId]
+		if (hero.batch or 1) > Config.ActiveHeroBatch then
+			continue -- lote ainda não lançado
+		end
 		if hero.side ~= nil and hero.side ~= data.side then
 			continue -- exclusivo do outro lado: a dica não serviria
 		end

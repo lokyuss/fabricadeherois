@@ -19,6 +19,7 @@ local ServerStorage = game:GetService("ServerStorage")
 local ProfileStore = require(script.Parent.Parent.packages.ProfileStore) :: any
 local ProfileTemplate = require(script.Parent.Parent.data.ProfileTemplate)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
+local Config = require(ReplicatedStorage.Shared.data.Config)
 local Fusions = require(ServerStorage.ServerData.Fusions)
 
 type ProfileData = ProfileTemplate.ProfileData
@@ -73,6 +74,20 @@ local function hintsFor(data: ProfileData): { [string]: { ingredients: { string 
 	return hints
 end
 
+-- Quantos heróis existem no jogo agora (lotes lançados), por raridade e no total.
+-- Só números: serve para o Caderno de Fusões mostrar as silhuetas "???" sem revelar nada.
+local function countHeroes(): { total: number, byRarity: { [string]: number } }
+	local byRarity: { [string]: number } = {}
+	local total = 0
+	for _, hero in Fusions.HeroesById do
+		if (hero.batch or 1) <= Config.ActiveHeroBatch then
+			total += 1
+			byRarity[hero.rarity] = (byRarity[hero.rarity] or 0) + 1
+		end
+	end
+	return { total = total, byRarity = byRarity }
+end
+
 local function clientView(data: ProfileData)
 	return {
 		energy = data.energy,
@@ -86,6 +101,7 @@ local function clientView(data: ProfileData)
 		maxZone = data.maxZone,
 		heroInfo = heroInfoFor(data),
 		side = data.side,
+		heroCount = countHeroes(),
 		passes = data.passes,
 		boostEndsAt = data.boostEndsAt,
 		hints = hintsFor(data),

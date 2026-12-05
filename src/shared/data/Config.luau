@@ -23,6 +23,9 @@ Config.RarityMultiplier = {
 	Mitico = 40,
 }
 
+-- Lotes de heróis: o lote 2 já está no Fusions.luau. Para lançar, mude para 2 e publique.
+Config.ActiveHeroBatch = 1
+
 -- Taxa de fusão em Energia. Depende só dos ingredientes (não do resultado), para a
 -- taxa não denunciar se a combinação existe:
 --   poder base usado  -> metade do preço dele na loja (Config.PowerFeeFraction)
