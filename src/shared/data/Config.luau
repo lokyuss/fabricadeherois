@@ -70,6 +70,22 @@ end
 -- Invasão
 Config.InvasionInterval = 15 * 60 -- segundos entre invasões
 Config.InvasionWarning = 60 -- segundos de aviso antes do chefão aparecer
+Config.InvasionDuration = 120 -- segundos para derrotar o chefão antes de ele fugir
+-- No Studio, tempos curtos para testar (o jogo publicado usa os de cima).
+Config.InvasionIntervalStudio = 45
+Config.InvasionWarningStudio = 5
+
+Config.BossBaseHealth = 2_000 -- vida do chefão com 1 jogador
+Config.BossHealthPerPlayer = 1_500 -- vida a mais por jogador extra no servidor
+Config.BossDamagePerHit = 10 -- dano por ataque, vezes o multiplicador do jogador
+Config.BossAttackRange = 60 -- distância máxima (studs) da borda do chefão para o ataque valer
+
+-- Recompensa de quem participou (causou dano):
+Config.InvasionEnergyPerDamage = 2 -- Energia por ponto de dano causado
+Config.InvasionMinEnergy = 100 -- mínimo garantido para quem participou
+Config.InvasionFragments = 3 -- Fragmentos de Vilão por participante (+2 para o maior dano)
+Config.InvasionSombraChance = 0.15 -- chance de ganhar um poder Sombra (o maior dano sempre ganha)
+Config.InvasionEscapePenalty = 0.5 -- se o chefão fugir, a recompensa é multiplicada por isto
 
 -- Mural dos Descobridores
 Config.WallSize = 20 -- últimos descobridores mostrados no lobby

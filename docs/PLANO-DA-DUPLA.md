@@ -93,7 +93,8 @@ Os nomes ficam em `src/shared/Remotes.luau`. Os dados que cada um leva estão ab
 | `UnlockZone` | cliente → servidor | `zone: number` (sempre `maxZone + 1`). Custo: `Config.ZoneUnlockCost[zone]` |
 | `DataChanged` | servidor → cliente | perfil visível: `{ energy, gems, fragments, powers, heroes, equipped, rebirths, discoveries, maxZone, heroInfo }`. `maxZone` = maior zona aberta; `heroInfo` = `{ [heroId] = { name, rarity } }` só dos heróis que o jogador tem ou já descobriu |
 | `Discovery` | servidor → todos | `{ kind: "global" \| "server", heroId, heroName, rarity, playerName }` |
-| `InvasionState` | servidor → todos | `{ state: "warning" \| "started" \| "ended", endsAt: number? }` |
+| `InvasionState` | servidor → clientes | `{ state = "warning", startsAt }`, `{ state = "started", health, maxHealth, endsAt }`, `{ state = "health", health, maxHealth }` (até 4/s), `{ state = "ended", defeated, reward? }` com `reward = { energy, fragments, sombra, damage, top }` só para quem participou |
+| `AttackBoss` | cliente → servidor | nada. Vale só perto do chefão (`Config.BossAttackRange`) e durante a invasão |
 
 ## Nomes no mapa
 
@@ -105,6 +106,7 @@ O código procura estas peças pelo nome exato. Quem montar o mapa usa estes nom
 | `Workspace > Zona1 > TrainPoint` (Part ancorada) | Ponto de treino |
 | `Workspace > Zona1 > ShopPoint` (Part ancorada) | Ponto da loja, abre a tela quando o jogador chega perto |
 | SpawnLocation | Onde o jogador nasce (qualquer lugar da zona 1) |
+| `Workspace > Arena` (Part ancorada) | Onde o chefão aparece, em cima dela. O servidor cria a peça `Workspace > Chefao` (atributos `Health` e `MaxHealth`) durante a invasão |
 
 Enquanto o servidor de uma tarefa não estiver pronto, o loky pode testar a tela disparando dados falsos no próprio cliente, no formato acima.
 

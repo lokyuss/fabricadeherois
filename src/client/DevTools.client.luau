@@ -5,6 +5,7 @@
 --   E = equipar Vapor       U = desequipar Vapor
 --   K = ganhar 10.000 de Energia (DevTools do servidor)   R = rebirth
 --   Z = abrir a próxima zona   N = comprar Terra (poder da zona 2)
+--   X = atacar o chefão (durante a invasão)
 -- Mostra na janela Saída cada DataChanged, resultado de fusão e anúncio.
 
 local RunService = game:GetService("RunService")
@@ -23,6 +24,27 @@ local fuse = Remotes.Get(Remotes.Names.Fuse)
 local equipHero = Remotes.Get(Remotes.Names.EquipHero)
 local rebirth = Remotes.Get(Remotes.Names.Rebirth)
 local unlockZone = Remotes.Get(Remotes.Names.UnlockZone)
+local attackBoss = Remotes.Get(Remotes.Names.AttackBoss)
+
+local lastHealthPrint = 0
+Remotes.Get(Remotes.Names.InvasionState).OnClientEvent:Connect(function(info)
+	if info.state == "health" then
+		if os.clock() - lastHealthPrint < 1 and info.health > 0 then
+			return
+		end
+		lastHealthPrint = os.clock()
+		print(`[DevTools] Chefão: {math.floor(info.health)}/{info.maxHealth}`)
+	elseif info.state == "ended" then
+		local r = info.reward
+		if r then
+			print(`[DevTools] Invasão acabou (derrotado: {info.defeated}) | dano {math.floor(r.damage)} | +{r.energy} Energia | +{r.fragments} Fragmentos | Sombra: {r.sombra} | maior dano: {r.top}`)
+		else
+			print(`[DevTools] Invasão acabou (derrotado: {info.defeated}), sem participação`)
+		end
+	else
+		print(`[DevTools] Invasão: {info.state}`)
+	end
+end)
 local lastMaxZone = 1
 local giveEnergy = ReplicatedStorage:WaitForChild("DevGiveEnergy", 10) :: RemoteEvent?
 
@@ -85,7 +107,9 @@ UserInputService.InputBegan:Connect(function(input, typing)
 		unlockZone:FireServer(lastMaxZone + 1)
 	elseif key == Enum.KeyCode.N then
 		buyPower:FireServer("Terra")
+	elseif key == Enum.KeyCode.X then
+		attackBoss:FireServer()
 	end
 end)
 
-print("[DevTools] Atalhos: T treinar | B Fogo | V Gelo | F fundir | G fusão inválida | E/U equipar Vapor | K +10.000 | R rebirth | Z abrir zona | N Terra")
+print("[DevTools] Atalhos: T treinar | B Fogo | V Gelo | F fundir | G fusão inválida | E/U equipar Vapor | K +10.000 | R rebirth | Z abrir zona | N Terra | X atacar chefão")

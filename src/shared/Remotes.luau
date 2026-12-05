@@ -20,7 +20,8 @@ Remotes.Names = {
 	UnlockZone = "UnlockZone", -- cliente -> servidor: abrir o portão da próxima zona (zone: number)
 	DataChanged = "DataChanged", -- servidor -> cliente: os dados do jogador mudaram
 	Discovery = "Discovery", -- servidor -> todos: anúncio de descoberta (global ou do servidor)
-	InvasionState = "InvasionState", -- servidor -> todos: aviso, início e fim da invasão
+	InvasionState = "InvasionState", -- servidor -> todos: aviso, início, vida e fim da invasão
+	AttackBoss = "AttackBoss", -- cliente -> servidor: atacar o chefão (sem dados)
 }
 
 local FOLDER_NAME = "Remotes"
