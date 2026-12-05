@@ -1,0 +1,103 @@
+# Plano da dupla: quem faz o quê
+
+| Quem | Parte | Pasta principal |
+| --- | --- | --- |
+| **loky** | Servidor e dados: regras do jogo, economia, fusão, descoberta, salvamento | `src/server`, `src/serverdata`, `src/shared/data` |
+| **Amigo** (trocar pelo nome) | Interface e mapa: telas, efeitos, sons, mapa e visual dos heróis | `src/client`, Studio (Team Create) |
+
+Os dois trabalham ao mesmo tempo sem esperar um pelo outro. O que liga as duas partes é o **contrato dos Remotes** (mais abaixo): o loky garante que o servidor manda e recebe exatamente aquilo, e o Amigo monta as telas contando com isso.
+
+## Fase 1: Fundação (semanas 1 e 2)
+
+**Objetivo:** o jogador entra, clica para treinar, a Energia sobe, compra Fogo e Gelo, sai e volta sem perder nada.
+
+### loky
+- [ ] DataService: carregar e salvar o perfil (ProfileStore), com perfil inicial zerado
+- [ ] EconomyService: Remote `Train` dá Energia (com limite de cliques por segundo)
+- [ ] EconomyService: Remote `BuyPower` confere preço e zona e entrega o poder
+- [ ] Enviar `DataChanged` sempre que o perfil mudar
+- [ ] Testar: sair e entrar de novo mantém Energia e poderes
+
+### Amigo
+- [ ] Ligar o Team Create e montar a zona 1 do mapa (spawn, ponto de treino, loja)
+- [ ] HudController: contador de Energia e Gemas, atualizado pelo `DataChanged`
+- [ ] Botão/ponto de treino que dispara `Train`, com número subindo e partícula
+- [ ] Tela da loja da zona 1 (Fogo, Gelo, Vento) que dispara `BuyPower`
+- [ ] Sons curtos de clique e de compra
+
+**Portão:** os dados salvam sem perda. Os dois testam juntos num servidor com 2 jogadores.
+
+## Fase 2: Fusão e descoberta (semanas 3 e 4)
+
+**Objetivo:** fundir poderes, ganhar heróis e ver o anúncio dourado quando alguém descobre primeiro.
+
+### loky
+- [ ] Completar `Fusions.luau` com os 30 heróis da versão 1
+- [ ] FusionService: Remote `Fuse` (valida, cobra a taxa, devolve metade se for inválida)
+- [ ] DiscoveryService: registro global com `UpdateAsync` + anúncio via MessagingService
+- [ ] Descoberta do servidor (anúncio menor) e título de descobridor no perfil
+- [ ] Remote `EquipHero` e multiplicador dos heróis equipados no ganho
+- [ ] Rebirth (zera moedas e poderes, mantém heróis e descobertas)
+
+### Amigo
+- [ ] FusionUI: tela do Fusionador (escolher 2 ou 3 itens e pedir a fusão)
+- [ ] NotebookUI: Caderno de Fusões com silhuetas "???" dos que faltam
+- [ ] AnnounceUI: faixa dourada de descoberta global e faixa menor do servidor
+- [ ] Tela de heróis com botão de equipar
+- [ ] Aura dourada e ficha "Descoberto por" no herói
+- [ ] Zonas 2 e 3 do mapa e a tela de rebirth
+
+**Portão:** teste fechado com uns 10 amigos. Se a descoberta não empolgar, ajustar antes da fase 3.
+
+## Fase 3: Lançamento (semanas 5 e 6)
+
+### loky
+- [ ] InvasionService: chefão a cada 15 min, vida pelo número de jogadores, recompensa pelo dano
+- [ ] Rankings (OrderedDataStore) e dados do Mural dos Descobridores
+- [ ] MonetizationService: game passes e produtos de desenvolvedor
+
+### Amigo
+- [ ] Chefão (modelo, animações, barra de vida, aviso de 60 s)
+- [ ] Mural dos Descobridores no lobby e tela de rankings
+- [ ] Loja de Robux (tela)
+- [ ] Polimento: sons, partículas, ícone, miniaturas e descrição na página do jogo
+
+### Juntos
+- [ ] Questionário de classificação etária do Roblox
+- [ ] Publicar o jogo
+
+## Fase 4: Depois do lançamento
+
+| Tarefa | Quem |
+| --- | --- |
+| Caminho do Herói ou do Vilão (regras e fusões exclusivas) | loky |
+| Visual de cada lado e telas de escolha | Amigo |
+| Novos heróis a cada 2 semanas (receitas e balanceamento) | loky |
+| Modelos e efeitos dos novos heróis | Amigo |
+| Eventos de fim de semana | Os dois |
+
+## Contrato dos Remotes
+
+Os nomes ficam em `src/shared/Remotes.luau`. Os dados que cada um leva estão abaixo. Quem quiser mudar algo aqui avisa o outro antes.
+
+| Remote | Direção | Dados |
+| --- | --- | --- |
+| `Train` | cliente → servidor | nada |
+| `BuyPower` | cliente → servidor | `powerId: string` |
+| `Fuse` | cliente → servidor | `ingredients: { string }` (2 ou 3 ids de poderes/heróis) |
+| `EquipHero` | cliente → servidor | `heroId: string`, `equip: boolean` |
+| `DataChanged` | servidor → cliente | perfil visível: `{ energy, gems, fragments, powers, heroes, equipped, rebirths, discoveries }` |
+| `Discovery` | servidor → todos | `{ kind: "global" \| "server", heroId, heroName, rarity, playerName }` |
+| `InvasionState` | servidor → todos | `{ state: "warning" \| "started" \| "ended", endsAt: number? }` |
+
+Enquanto o servidor de uma tarefa não estiver pronto, o Amigo pode testar a tela disparando dados falsos no próprio cliente, no formato acima.
+
+## Como trabalhar
+
+1. Antes de começar: `git pull` no `main` e criar um branch com o nome da tarefa (`git checkout -b loja-zona-1`).
+2. Abrir a conversa com o Claude dizendo a tarefa. O Claude lê o `CLAUDE.md` e segue as regras do projeto.
+3. Testar no Studio com `rojo serve` ligado.
+4. Fazer commit, enviar o branch e abrir um pull request. O outro testa e aprova.
+5. Marcar a tarefa como feita neste arquivo, no mesmo pull request.
+
+**Combinado da dupla:** uma conversa rápida (pode ser no Discord) no início de cada semana para ver o que cada um vai pegar e o que travou.
