@@ -56,7 +56,7 @@ Os dois trabalham ao mesmo tempo sem esperar um pelo outro. O que liga as duas p
 ### Davyd
 - [x] InvasionService: chefão a cada 15 min, vida pelo número de jogadores, recompensa pelo dano
 - [x] Rankings (OrderedDataStore) e dados do Mural dos Descobridores
-- [ ] MonetizationService: game passes e produtos de desenvolvedor
+- [x] MonetizationService: game passes e produtos de desenvolvedor (testado no Studio com os atalhos; falta criar os ids no Dashboard depois de publicar)
 
 ### loky
 - [ ] Chefão (modelo, animações, barra de vida, aviso de 60 s)
