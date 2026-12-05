@@ -1,12 +1,13 @@
 --!strict
--- HUD: contador de Energia e Gemas no canto da tela. Fase 1.
+-- HUD: contador de Energia e Gemas no topo central da tela. Fase 1.
 -- Atualiza pelo PlayerState.Changed e dá um "pulo" quando o valor sobe.
+--
+-- Fica no topo central porque o canto esquerdo é do chat e o direito é do botão
+-- do jogador e da lista de jogadores. A barra do topo é descontada pelo próprio
+-- ScreenGui (IgnoreGuiInset = false), que também acompanha a barra maior do celular.
 
-local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
-local TextChatService = game:GetService("TextChatService")
 local TweenService = game:GetService("TweenService")
-local UserInputService = game:GetService("UserInputService")
 
 local Format = require(script.Parent.Parent.Format)
 local PlayerState = require(script.Parent.Parent.PlayerState)
@@ -18,22 +19,21 @@ type Counter = {
 	color: Color3,
 }
 
--- Posição da HUD: no canto esquerdo, abaixo da barra do topo e da janela do chat.
-local EDGE_MARGIN = 12
-local CHAT_FALLBACK_HEIGHT = 250 -- altura aproximada do chat no PC, quando não dá para medir
-local MAX_TOP_FRACTION = 0.45 -- em telas pequenas, nunca desce além desta fração da altura
+local TOP_MARGIN = 8 -- espaço abaixo da barra do topo
+local COUNTER_HEIGHT = 40
+local COUNTER_GAP = 8
 
 local HudController = {}
 
-local gui: ScreenGui
-local holder: Frame
 local energyCounter: Counter
 local gemsCounter: Counter
 
 local function createCounter(parent: Instance, order: number, title: string, color: Color3): Counter
+	-- A largura acompanha o texto (AutomaticSize), para caber números grandes.
 	local frame = Instance.new("Frame")
 	frame.Name = title
-	frame.Size = UDim2.fromOffset(220, 44)
+	frame.Size = UDim2.fromOffset(0, COUNTER_HEIGHT)
+	frame.AutomaticSize = Enum.AutomaticSize.X
 	frame.BackgroundColor3 = Color3.fromRGB(25, 25, 35)
 	frame.BackgroundTransparency = 0.2
 	frame.LayoutOrder = order
@@ -43,16 +43,20 @@ local function createCounter(parent: Instance, order: number, title: string, col
 	corner.CornerRadius = UDim.new(0, 10)
 	corner.Parent = frame
 
+	local padding = Instance.new("UIPadding")
+	padding.PaddingLeft = UDim.new(0, 12)
+	padding.PaddingRight = UDim.new(0, 12)
+	padding.Parent = frame
+
 	local scale = Instance.new("UIScale")
 	scale.Parent = frame
 
 	local label = Instance.new("TextLabel")
-	label.Size = UDim2.new(1, -20, 1, 0)
-	label.Position = UDim2.fromOffset(12, 0)
+	label.Size = UDim2.fromScale(0, 1)
+	label.AutomaticSize = Enum.AutomaticSize.X
 	label.BackgroundTransparency = 1
 	label.Font = Enum.Font.GothamBold
-	label.TextSize = 22
-	label.TextXAlignment = Enum.TextXAlignment.Left
+	label.TextSize = 20
 	label.TextColor3 = color
 	label.Text = `{title}: 0`
 	label.Parent = frame
@@ -85,60 +89,27 @@ local function render(data: PlayerState.PlayerData, old: PlayerState.PlayerData?
 	setValue(gemsCounter, data.gems, if old then old.gems else nil)
 end
 
-local function getChatWindow(): Instance?
-	if TextChatService.ChatVersion ~= Enum.ChatVersion.TextChatService then
-		return nil
-	end
-	return TextChatService:FindFirstChildOfClass("ChatWindowConfiguration")
-end
-
--- Onde termina a janela do chat, contando a partir de baixo da barra do topo.
-local function getChatBottom(): number
-	local chatWindow = getChatWindow()
-	if chatWindow ~= nil then
-		local ok, bottom = pcall(function()
-			local config = chatWindow :: any
-			if not config.Enabled then
-				return 0
-			end
-			return config.AbsolutePosition.Y + config.AbsoluteSize.Y
-		end)
-		if ok and type(bottom) == "number" and bottom > 0 then
-			return bottom
-		end
-	end
-	-- Celular: o chat começa fechado, num botão da barra do topo.
-	if UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled then
-		return 0
-	end
-	return CHAT_FALLBACK_HEIGHT
-end
-
-local function updatePosition()
-	local topInset = GuiService:GetGuiInset().Y -- altura da barra do topo (maior no celular)
-	local minTop = topInset + EDGE_MARGIN
-	local wantedTop = topInset + getChatBottom() + EDGE_MARGIN
-	local maxTop = math.max(minTop, gui.AbsoluteSize.Y * MAX_TOP_FRACTION)
-	holder.Position = UDim2.fromOffset(EDGE_MARGIN, math.clamp(wantedTop, minTop, maxTop))
-end
-
 function HudController.Init()
 	local playerGui = Players.LocalPlayer:WaitForChild("PlayerGui")
 
-	gui = Instance.new("ScreenGui")
+	local gui = Instance.new("ScreenGui")
 	gui.Name = "Hud"
 	gui.ResetOnSpawn = false
-	gui.IgnoreGuiInset = true -- a posição já desconta a barra do topo (GetGuiInset)
+	gui.IgnoreGuiInset = false -- começa abaixo da barra do topo
 	gui.Parent = playerGui
 
-	holder = Instance.new("Frame")
+	local holder = Instance.new("Frame")
 	holder.Name = "Counters"
-	holder.Size = UDim2.fromOffset(220, 100)
+	holder.AnchorPoint = Vector2.new(0.5, 0)
+	holder.Position = UDim2.new(0.5, 0, 0, TOP_MARGIN)
+	holder.Size = UDim2.new(1, 0, 0, COUNTER_HEIGHT)
 	holder.BackgroundTransparency = 1
 	holder.Parent = gui
 
 	local layout = Instance.new("UIListLayout")
-	layout.Padding = UDim.new(0, 8)
+	layout.FillDirection = Enum.FillDirection.Horizontal
+	layout.HorizontalAlignment = Enum.HorizontalAlignment.Center
+	layout.Padding = UDim.new(0, COUNTER_GAP)
 	layout.SortOrder = Enum.SortOrder.LayoutOrder
 	layout.Parent = holder
 
@@ -147,17 +118,6 @@ function HudController.Init()
 end
 
 function HudController.Start()
-	updatePosition()
-	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(updatePosition) -- girou a tela ou mudou o tamanho
-	local chatWindow = getChatWindow()
-	if chatWindow ~= nil then
-		pcall(function()
-			chatWindow:GetPropertyChangedSignal("AbsoluteSize"):Connect(updatePosition)
-			chatWindow:GetPropertyChangedSignal("AbsolutePosition"):Connect(updatePosition)
-		end)
-	end
-	task.delay(3, updatePosition) -- o chat termina de montar um pouco depois do jogo abrir
-
 	local data = PlayerState.Get()
 	if data then
 		render(data, nil)
