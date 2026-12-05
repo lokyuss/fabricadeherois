@@ -3,15 +3,18 @@
 -- Abre quando o jogador chega perto de qualquer ShopPoint e mostra só os poderes daquela
 -- zona (campo zone do Powers.luau). Fecha ao sair de perto ou no botão X.
 -- O cliente só pede a compra: o servidor confere preço, zona liberada e Energia.
+-- Quando a compra chega, o ícone do poder voa até o botão do Fusionador na HUD.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local SoundService = game:GetService("SoundService")
 
 local Powers = require(ReplicatedStorage.Shared.data.Powers)
+local FlyToHud = require(script.Parent.Parent.FlyToHud)
+local Format = require(script.Parent.Parent.Format)
 local PlayerState = require(script.Parent.Parent.PlayerState)
 local ServerApi = require(script.Parent.Parent.ServerApi)
-local Format = require(script.Parent.Parent.Format)
+local Theme = require(script.Parent.Parent.Theme)
 
 -- Som provisório que já vem no Roblox. Para trocar, coloque aqui o id do som novo (rbxassetid://...).
 local BUY_SOUND_ID = "rbxasset://sounds/electronicpingshort.wav"
@@ -19,17 +22,17 @@ local BUY_SOUND_ID = "rbxasset://sounds/electronicpingshort.wav"
 local OPEN_DISTANCE = 12 -- studs até o ShopPoint para a loja abrir
 local CHECK_INTERVAL = 0.2 -- segundos entre as checagens de distância
 local MAP_WAIT_SECONDS = 10 -- depois disso, avisa se não achou nenhum ShopPoint
-local ROW_HEIGHT = 56
-local ROW_GAP = 8
-local LIST_TOP = 54
-
-local BUTTON_ON = Color3.fromRGB(70, 190, 90)
-local BUTTON_OFF = Color3.fromRGB(110, 110, 110)
+local WINDOW_WIDTH = 400
+local ROW_HEIGHT = 68
+local ROW_GAP = 10
+local LIST_TOP = 64
 
 type Row = {
 	power: Powers.Power,
+	frame: Frame,
+	icon: TextLabel,
 	info: TextLabel,
-	button: TextButton,
+	button: Theme.Button,
 }
 
 local ShopController = {}
@@ -64,70 +67,60 @@ local function refresh()
 	local energy = if data then data.energy else 0
 	for _, row in rows do
 		local owned = if data then data.powers[row.power.id] or 0 else 0
-		row.info.Text = `Preço: {Format.Number(row.power.price)} Energia  ·  Você tem: {Format.Number(owned)}`
-		local canBuy = data ~= nil and energy >= row.power.price
-		row.button.BackgroundColor3 = if canBuy then BUTTON_ON else BUTTON_OFF
-		row.button.AutoButtonColor = canBuy
-		row.button.TextTransparency = if canBuy then 0 else 0.4
+		row.info.Text = `Você tem: {Format.Number(owned)}`
+		row.button.SetEnabled(data ~= nil and energy >= row.power.price)
 	end
 end
 
 local function createRow(parent: Instance, power: Powers.Power, order: number): Row
 	local frame = Instance.new("Frame")
 	frame.Name = power.id
-	frame.Size = UDim2.new(1, 0, 0, 56)
-	frame.BackgroundColor3 = Color3.fromRGB(45, 45, 60)
+	frame.Size = UDim2.new(1, 0, 0, ROW_HEIGHT)
+	frame.BackgroundColor3 = Theme.Colors.Dark
 	frame.LayoutOrder = order
 	frame.Parent = parent
+	Theme.Corner(frame)
 
-	local corner = Instance.new("UICorner")
-	corner.CornerRadius = UDim.new(0, 8)
-	corner.Parent = frame
+	local icon = Instance.new("TextLabel")
+	icon.AnchorPoint = Vector2.new(0, 0.5)
+	icon.Position = UDim2.new(0, 10, 0.5, 0)
+	icon.Size = UDim2.fromOffset(48, 48)
+	icon.BackgroundColor3 = Theme.Colors.Panel
+	icon.Font = Theme.Fonts.Body
+	icon.TextSize = 28
+	icon.Text = Theme.PowerIcon(power.id)
+	icon.Parent = frame
+	Theme.Corner(icon, UDim.new(1, 0))
+	Theme.Stroke(icon, Theme.Colors.Energy, 2)
 
-	local name = Instance.new("TextLabel")
-	name.Position = UDim2.fromOffset(12, 6)
-	name.Size = UDim2.new(1, -130, 0, 24)
-	name.BackgroundTransparency = 1
-	name.Font = Enum.Font.GothamBold
-	name.TextSize = 20
+	local name = Theme.Text(frame, power.name, 20)
 	name.TextXAlignment = Enum.TextXAlignment.Left
-	name.TextColor3 = Color3.new(1, 1, 1)
-	name.Text = power.name
-	name.Parent = frame
+	name.Position = UDim2.fromOffset(70, 8)
+	name.Size = UDim2.new(1, -210, 0, 24)
 
-	local info = Instance.new("TextLabel")
-	info.Position = UDim2.fromOffset(12, 30)
-	info.Size = UDim2.new(1, -130, 0, 20)
-	info.BackgroundTransparency = 1
-	info.Font = Enum.Font.Gotham
-	info.TextSize = 14
+	local price = Theme.Text(frame, `{Theme.Icons.Energy} {Format.Number(power.price)}`, 16, Theme.Colors.Energy)
+	price.TextXAlignment = Enum.TextXAlignment.Left
+	price.Position = UDim2.fromOffset(70, 34)
+	price.Size = UDim2.fromOffset(70, 22)
+
+	local info = Theme.Text(frame, "", 14, Theme.Colors.TextSecondary)
 	info.TextXAlignment = Enum.TextXAlignment.Left
-	info.TextColor3 = Color3.fromRGB(210, 210, 220)
-	info.Parent = frame
+	info.Position = UDim2.fromOffset(144, 34)
+	info.Size = UDim2.new(1, -284, 0, 22)
 
-	local button = Instance.new("TextButton")
-	button.AnchorPoint = Vector2.new(1, 0.5)
-	button.Position = UDim2.new(1, -10, 0.5, 0)
-	button.Size = UDim2.fromOffset(100, 38)
-	button.Font = Enum.Font.GothamBold
-	button.TextSize = 18
-	button.TextColor3 = Color3.new(1, 1, 1)
-	button.Text = "Comprar"
-	button.Parent = frame
-
-	local buttonCorner = Instance.new("UICorner")
-	buttonCorner.CornerRadius = UDim.new(0, 8)
-	buttonCorner.Parent = button
-
+	local button = Theme.Button(frame, "Comprar", Theme.Colors.Gold)
+	button.Frame.AnchorPoint = Vector2.new(1, 0.5)
+	button.Frame.Position = UDim2.new(1, -10, 0.5, 0)
+	button.Frame.Size = UDim2.fromOffset(120, 48)
 	button.Activated:Connect(function()
 		local data = PlayerState.Get()
 		if data == nil or data.energy < power.price then
-			return -- botão cinza: não dá para comprar
+			return
 		end
 		ServerApi.BuyPower(power.id)
 	end)
 
-	return { power = power, info = info, button = button }
+	return { power = power, frame = frame, icon = icon, info = info, button = button }
 end
 
 -- Troca as linhas da tela para os poderes da zona.
@@ -137,18 +130,15 @@ local function showZone(zone: number)
 	end
 	currentZone = zone
 	for _, row in rows do
-		local frame = row.info.Parent
-		if frame then
-			frame:Destroy()
-		end
+		row.frame:Destroy()
 	end
 	table.clear(rows)
 	for order, power in zonePowers(zone) do
 		table.insert(rows, createRow(list, power, order))
 	end
-	title.Text = `Loja da Zona {zone}`
+	title.Text = Theme.Upper(`Loja da Zona {zone}`)
 	local listHeight = #rows * ROW_HEIGHT + math.max(#rows - 1, 0) * ROW_GAP
-	window.Size = UDim2.fromOffset(380, LIST_TOP + listHeight + 14)
+	window.Size = UDim2.fromOffset(WINDOW_WIDTH, LIST_TOP + listHeight + 16)
 	refresh()
 end
 
@@ -157,16 +147,35 @@ local function setOpen(open: boolean)
 		gui.Enabled = open
 		if open then
 			refresh()
+			Theme.Pop(window, 0.08)
 		end
 	end
 end
 
--- Toca o som quando o servidor confirma a compra (o poder chegou).
+-- O poder chegou (o servidor confirmou a compra): som e ícone voando até a HUD.
+local function celebratePurchase(powerId: string)
+	buySound:Play()
+	local from: Vector2
+	local row: Row? = nil
+	for _, candidate in rows do
+		if candidate.power.id == powerId then
+			row = candidate
+		end
+	end
+	if row and gui.Enabled then
+		Theme.Pop(row.frame, 0.06)
+		from = row.icon.AbsolutePosition + row.icon.AbsoluteSize / 2
+	else
+		from = window.AbsolutePosition + window.AbsoluteSize / 2
+	end
+	FlyToHud.Fly("Powers", from, Theme.PowerIcon(powerId))
+end
+
 local function onDataChanged(new: PlayerState.PlayerData, old: PlayerState.PlayerData?)
 	if old then
 		for id in Powers do
 			if (new.powers[id] or 0) > (old.powers[id] or 0) then
-				buySound:Play()
+				celebratePurchase(id)
 				break
 			end
 		end
@@ -215,44 +224,21 @@ function ShopController.Init()
 	gui.Enabled = false
 	gui.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
 
-	window = Instance.new("Frame")
+	window = Theme.Panel(gui)
 	window.Name = "Window"
 	window.AnchorPoint = Vector2.new(0.5, 0.5)
 	window.Position = UDim2.fromScale(0.5, 0.5)
-	window.Size = UDim2.fromOffset(380, 270)
-	window.BackgroundColor3 = Color3.fromRGB(25, 25, 35)
-	window.Parent = gui
+	window.Size = UDim2.fromOffset(WINDOW_WIDTH, 300)
 
-	local windowCorner = Instance.new("UICorner")
-	windowCorner.CornerRadius = UDim.new(0, 12)
-	windowCorner.Parent = window
-
-	title = Instance.new("TextLabel")
-	title.Position = UDim2.fromOffset(16, 10)
-	title.Size = UDim2.new(1, -70, 0, 32)
-	title.BackgroundTransparency = 1
-	title.Font = Enum.Font.GothamBlack
-	title.TextSize = 24
+	title = Theme.Title(window, "Loja de Poderes", 30, Theme.Colors.Gold)
 	title.TextXAlignment = Enum.TextXAlignment.Left
-	title.TextColor3 = Color3.new(1, 1, 1)
-	title.Text = "Loja de Poderes"
-	title.Parent = window
+	title.Position = UDim2.fromOffset(18, 12)
+	title.Size = UDim2.new(1, -80, 0, 40)
 
-	local close = Instance.new("TextButton")
-	close.AnchorPoint = Vector2.new(1, 0)
-	close.Position = UDim2.new(1, -10, 0, 10)
-	close.Size = UDim2.fromOffset(36, 36)
-	close.BackgroundColor3 = Color3.fromRGB(200, 70, 70)
-	close.Font = Enum.Font.GothamBold
-	close.TextSize = 20
-	close.TextColor3 = Color3.new(1, 1, 1)
-	close.Text = "X"
-	close.Parent = window
-
-	local closeCorner = Instance.new("UICorner")
-	closeCorner.CornerRadius = UDim.new(0, 8)
-	closeCorner.Parent = close
-
+	local close = Theme.Button(window, "X", Theme.Colors.Dark)
+	close.Frame.AnchorPoint = Vector2.new(1, 0)
+	close.Frame.Position = UDim2.new(1, -12, 0, 12)
+	close.Frame.Size = UDim2.fromOffset(42, 42)
 	close.Activated:Connect(function()
 		dismissedZone = currentZone
 		setOpen(false)

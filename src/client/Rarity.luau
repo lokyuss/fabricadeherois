@@ -1,14 +1,14 @@
 --!strict
--- Cores e nomes das raridades, para as telas.
+-- Cores e nomes das raridades (identidade visual aprovada).
 
 local Rarity = {}
 
 Rarity.Colors = {
-	Comum = Color3.fromRGB(200, 200, 200),
-	Raro = Color3.fromRGB(70, 150, 255),
-	Epico = Color3.fromRGB(180, 90, 255),
-	Lendario = Color3.fromRGB(255, 170, 40),
-	Mitico = Color3.fromRGB(255, 60, 110),
+	Comum = Color3.fromHex("#9AA6C8"),
+	Raro = Color3.fromHex("#3D8BFF"),
+	Epico = Color3.fromHex("#B05CFF"),
+	Lendario = Color3.fromHex("#FFC83D"),
+	Mitico = Color3.fromHex("#FF3D6E"),
 } :: { [string]: Color3 }
 
 Rarity.Names = {
