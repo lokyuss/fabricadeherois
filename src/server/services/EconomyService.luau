@@ -69,14 +69,15 @@ function EconomyService.SpendEnergy(player: Player, amount: number): boolean
 	return true
 end
 
--- Todos os TrainPoint do mapa (Workspace > ZonaN > TrainPoint).
-local function getTrainPoints(): { BasePart }
+-- Todos os TrainPoint do mapa (Workspace > ZonaN > TrainPoint), com o número da zona.
+local function getTrainPoints(): { { part: BasePart, zone: number } }
 	local points = {}
 	for _, child in Workspace:GetChildren() do
-		if child:IsA("Folder") and string.sub(child.Name, 1, 4) == "Zona" then
+		local zone = tonumber(string.match(child.Name, "^Zona(%d+)$"))
+		if child:IsA("Folder") and zone then
 			local point = child:FindFirstChild("TrainPoint")
 			if point and point:IsA("BasePart") then
-				table.insert(points, point)
+				table.insert(points, { part = point, zone = zone })
 			end
 		end
 	end
@@ -100,7 +101,13 @@ local function isNearTrainPoint(player: Player): boolean
 	if root == nil or not root:IsA("BasePart") then
 		return false
 	end
-	for _, point in points do
+	local data = DataService.Get(player)
+	local maxZone = if data then data.maxZone else 1
+	for _, entry in points do
+		local point = entry.part
+		if entry.zone > maxZone then
+			continue -- treino de zona ainda fechada não vale
+		end
 		-- Distância até a superfície da peça (não até o centro), para peças grandes funcionarem.
 		local localPos = point.CFrame:PointToObjectSpace(root.Position)
 		local half = point.Size / 2

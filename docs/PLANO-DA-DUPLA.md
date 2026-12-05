@@ -36,8 +36,10 @@ Os dois trabalham ao mesmo tempo sem esperar um pelo outro. O que liga as duas p
 - [x] FusionService: Remote `Fuse` (valida, cobra a taxa, devolve metade se for inválida)
 - [x] DiscoveryService: registro global com `UpdateAsync` + anúncio via MessagingService (falta testar entre 2 servidores no jogo publicado)
 - [x] Descoberta do servidor (anúncio menor) e título de descobridor no perfil
-- [ ] Remote `EquipHero` e multiplicador dos heróis equipados no ganho
-- [ ] Rebirth (zera moedas e poderes, mantém heróis e descobertas)
+- [x] Remote `EquipHero` e multiplicador dos heróis equipados no ganho
+- [x] Rebirth (zera moedas e poderes, mantém heróis e descobertas)
+- [x] Abrir zonas pelo portão (Remote `UnlockZone`) e treino só em zona aberta
+- [x] `maxZone` e `heroInfo` no `DataChanged` (nomes dos heróis não somem ao sair e voltar)
 
 ### loky
 - [ ] FusionUI: tela do Fusionador (escolher 2 ou 3 itens e pedir a fusão)
@@ -87,7 +89,9 @@ Os nomes ficam em `src/shared/Remotes.luau`. Os dados que cada um leva estão ab
 | `Fuse` | cliente → servidor | `ingredients: { string }` (2 ou 3 ids de poderes/heróis) |
 | `FuseResult` | servidor → cliente | deu certo: `{ success = true, heroId, heroName, rarity, isNew, fee }`; não deu: `{ success = false, reason = "invalid" \| "noEnergy" \| "missing", fee?, refunded? }` |
 | `EquipHero` | cliente → servidor | `heroId: string`, `equip: boolean` |
-| `DataChanged` | servidor → cliente | perfil visível: `{ energy, gems, fragments, powers, heroes, equipped, rebirths, discoveries }` |
+| `Rebirth` | cliente → servidor | nada. Custo: `Config.RebirthCost(rebirths)`; espaços de herói: `Config.HeroSlots(rebirths)` (funções em `Config.luau`, a tela pode usar) |
+| `UnlockZone` | cliente → servidor | `zone: number` (sempre `maxZone + 1`). Custo: `Config.ZoneUnlockCost[zone]` |
+| `DataChanged` | servidor → cliente | perfil visível: `{ energy, gems, fragments, powers, heroes, equipped, rebirths, discoveries, maxZone, heroInfo }`. `maxZone` = maior zona aberta; `heroInfo` = `{ [heroId] = { name, rarity } }` só dos heróis que o jogador tem ou já descobriu |
 | `Discovery` | servidor → todos | `{ kind: "global" \| "server", heroId, heroName, rarity, playerName }` |
 | `InvasionState` | servidor → todos | `{ state: "warning" \| "started" \| "ended", endsAt: number? }` |
 
@@ -123,5 +127,7 @@ Enquanto o servidor de uma tarefa não estiver pronto, o loky pode testar a tela
 5. Marcar a tarefa como feita neste arquivo, no mesmo pull request.
 
 **Team Create e Rojo:** o Team Create só aceita um Rojo conectado por vez. Para testar código de um branch, cada um usa uma cópia local (`rojo build -o teste-<nome>.rbxl`, ou Arquivo > Salvar como arquivo local). O lugar do Team Create fica para o mapa e para testar juntos o código do `main`.
+
+**Trocar de branch sem travar o Rojo:** o Rojo 7.7.0 trava quando o `git checkout` apaga uma pasta que ele está vigiando. Sempre nesta ordem: Ctrl+C no terminal do `rojo serve` → `git checkout <branch>` → `rojo serve` de novo → Connect no Studio.
 
 **Combinado da dupla:** uma conversa rápida (pode ser no Discord) no início de cada semana para ver o que cada um vai pegar e o que travou.

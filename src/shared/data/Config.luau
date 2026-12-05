@@ -47,6 +47,25 @@ Config.MaxHeroSlots = 6
 -- Rebirth
 Config.RebirthMultiplier = 1.5 -- multiplicador permanente ganho a cada rebirth
 Config.RebirthSlotBonus = 1 -- espaços de herói ganhos a cada rebirth
+Config.RebirthBaseCost = 10_000 -- Energia para o primeiro rebirth
+Config.RebirthCostGrowth = 2 -- cada rebirth seguinte custa o dobro
+
+-- Zonas: Energia para abrir o portão de cada zona (zona 1 já começa aberta).
+-- Tem que abrir em ordem: só dá para abrir a zona N com a zona N-1 aberta.
+Config.ZoneUnlockCost = {
+	[2] = 1_500,
+	[3] = 12_000,
+	[4] = 60_000,
+}
+
+-- Funções de cálculo (servidor e cliente usam as mesmas, para a tela mostrar o valor certo).
+function Config.RebirthCost(rebirths: number): number
+	return Config.RebirthBaseCost * Config.RebirthCostGrowth ^ rebirths
+end
+
+function Config.HeroSlots(rebirths: number): number
+	return math.min(Config.StartingHeroSlots + rebirths * Config.RebirthSlotBonus, Config.MaxHeroSlots)
+end
 
 -- Invasão
 Config.InvasionInterval = 15 * 60 -- segundos entre invasões
